@@ -15,7 +15,10 @@ import androidx.compose.runtime.setValue
 import app.icenux.wpview.WpView
 import app.icenux.wpview.contract.Capabilities
 import app.icenux.wpview.contract.Direction
+import app.icenux.wpview.contract.FaceBox
 import app.icenux.wpview.contract.HasMore
+import app.icenux.wpview.contract.ItemState
+import app.icenux.wpview.contract.TagOption
 import app.icenux.wpview.contract.ViewerItem
 import app.icenux.wpview.contract.WpViewCallbacks
 import app.icenux.wpview.contract.WpViewState
@@ -26,6 +29,17 @@ import java.io.File
 
 /** How many items the sample hands to the viewer at once; more come through `onRequestMore`. */
 private const val WINDOW = 10
+
+/** Every action of the bottom bar; the sample applies the intents to its own state like a host. */
+private val SampleCapabilities = Capabilities(
+    rate = true, favorite = true, tag = true, rotate = true, crop = true, delete = true, info = true,
+    share = true, present = true, colorLabel = true, edit = true, faces = true,
+)
+
+private val SampleTags = listOf(TagOption("forest", "Forest"), TagOption("family", "Family"), TagOption("trip", "Trip"))
+
+/** One marked face on every photo, so the face boxes can be tried out. */
+private val SampleFaces = listOf(FaceBox("face-1", x = 0.4f, y = 0.3f, w = 0.2f, h = 0.3f, name = "User"))
 
 /**
  * Shows [WpView] over locally generated mock media. Like a real host it owns the index and gives
@@ -43,6 +57,11 @@ class MainActivity : ComponentActivity() {
             var position by rememberSaveable { mutableIntStateOf(12) }
             var start by rememberSaveable { mutableIntStateOf(10) }
             var end by rememberSaveable { mutableIntStateOf(10 + WINDOW) }
+            var itemState by remember { mutableStateOf(emptyMap<String, ItemState>()) }
+            fun update(id: String, change: (ItemState) -> ItemState) {
+                itemState = itemState + (id to change(itemState[id] ?: ItemState(faces = SampleFaces)))
+            }
+            fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
             LaunchedEffect(Unit) {
                 all = withContext(Dispatchers.IO) { MockMedia.generate(this@MainActivity, mockDir) }
             }
@@ -51,8 +70,11 @@ class MainActivity : ComponentActivity() {
                 state = WpViewState(
                     items = window,
                     index = position - start,
-                    itemState = emptyMap(),
-                    capabilities = Capabilities(present = true),
+                    itemState = window.associate { it.id to (itemState[it.id] ?: ItemState(faces = SampleFaces)) },
+                    capabilities = SampleCapabilities,
+                    availableTags = SampleTags,
+                    // Shown from the start; the "Hide faces" pill hides them (the viewer keeps that state).
+                    showFaces = true,
                     hasMore = HasMore(prev = start > 0, next = end < MockMedia.COUNT),
                 ),
                 callbacks = WpViewCallbacks(
@@ -68,6 +90,20 @@ class MainActivity : ComponentActivity() {
                         Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
                     },
                     onClose = { finish() },
+                    onRate = { id, value -> update(id) { it.copy(rating = value) } },
+                    onFavorite = { id, next -> update(id) { it.copy(favorite = next) } },
+                    onColorLabel = { id, label -> update(id) { it.copy(colorLabel = label) } },
+                    onTagToggle = { id, tag ->
+                        update(id) { state ->
+                            val tags = state.tags.orEmpty()
+                            state.copy(tags = if (tag in tags) tags - tag else tags + tag)
+                        }
+                    },
+                    onEdit = { id, patch -> toast(getString(R.string.sample_intent, "edit ${patch::class.simpleName}", id)) },
+                    onInfoOpen = { toast(getString(R.string.sample_intent, "info", it)) },
+                    onShare = { toast(getString(R.string.sample_intent, "share", it)) },
+                    onDelete = { toast(getString(R.string.sample_intent, "delete", it)) },
+                    onFaceTap = { id, face, _ -> toast(getString(R.string.sample_intent, "face $face", id)) },
                 ),
                 imageLoader = imageLoader,
             )

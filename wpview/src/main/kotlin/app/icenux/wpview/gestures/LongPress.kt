@@ -6,6 +6,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalDensity
@@ -50,4 +53,32 @@ internal fun Modifier.tapAndLongPress(
         onTap = { onTap() },
         onLongPress = onLongPress?.let { report -> { report(coordinates().toScreen(it)) } },
     )
+}
+
+/**
+ * Right click (secondary mouse button) reports the point in screen px, like a long press
+ * (R-13). The whole click is consumed before the content sees it, so it neither toggles the
+ * chrome nor starts a swipe.
+ */
+internal fun Modifier.secondaryClick(
+    enabled: Boolean,
+    coordinates: () -> LayoutCoordinates?,
+    onSecondaryClick: (Offset) -> Unit,
+): Modifier = if (!enabled) {
+    this
+} else {
+    pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val press = awaitPointerEvent(PointerEventPass.Initial)
+                if (press.type != PointerEventType.Press || !press.buttons.isSecondaryPressed) continue
+                press.changes.forEach { it.consume() }
+                onSecondaryClick(coordinates().toScreen(press.changes.first().position))
+                do {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    event.changes.forEach { it.consume() }
+                } while (event.changes.any { it.pressed })
+            }
+        }
+    }
 }
