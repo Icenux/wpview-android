@@ -11,4 +11,5 @@ It emits intents (`onRate`, `onEdit`, `onDelete`, …) and the host app owns the
 
 ## License
 
-[MIT](./LICENSE)
+[PolyForm Noncommercial 1.0.0](./LICENSE): free for noncommercial use.
+Unlike wpview (MIT), commercial use is not allowed.
