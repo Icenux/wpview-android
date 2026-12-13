@@ -11,7 +11,7 @@ import app.icenux.wpview.video.VideoPlayerFactory
 
 /**
  * A player that only records what the viewer asks of it; Robolectric cannot decode video. Every
- * call lands in [calls] as `load:id`, `play`, `pause`, `seek:ms`, `speed:x`, `repeat:b`, `release`.
+ * call lands in [calls] as `load:id`, `play`, `pause`, `seek:ms`, `speed:x`, `repeat:b`, `muted:b`, `release`.
  * A test plays the player's side by changing [status] and [positionMs].
  */
 internal class FakeVideoPlayer : VideoPlayer {
@@ -57,6 +57,11 @@ internal class FakeVideoPlayer : VideoPlayer {
     override fun setRepeat(repeat: Boolean) {
         calls += "repeat:$repeat"
         status.repeat = repeat
+    }
+
+    override fun setMuted(muted: Boolean) {
+        calls += "muted:$muted"
+        status.muted = muted
     }
 
     override fun setSurface(view: TextureView?) = Unit

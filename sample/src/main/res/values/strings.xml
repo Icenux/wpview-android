@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">wpview sample</string>
-    <string name="sample_context_menu" translatable="false">Context menu for %1$s at %2$d, %3$d</string>
+    <string name="sample_context_menu" translatable="false">Context menu for %1$s at %2$d, %3$d; opening the settings</string>
     <string name="sample_intent" translatable="false">%1$s: %2$s</string>
 </resources>

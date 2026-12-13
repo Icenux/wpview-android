@@ -60,11 +60,12 @@ internal class BarActions(
 )
 
 /**
- * The bottom chrome: chips of the item's tags (R-04) above one centred row of icon buttons
- * (R-02) in the order of [slots]. Shows nothing when there is nothing to show.
+ * The bottom chrome: chips of the item's tags (R-04), the photobar (F-10) and one centred row of
+ * icon buttons (R-02) in the order of [slots]. Shows nothing when there is nothing to show.
  *
  * @param shown The item's state with the optimistic changes on top.
  * @param tagsEditable Whether chips get a cross for removing the tag.
+ * @param photoBar The photobar when it is open; `null` = closed.
  */
 @Composable
 internal fun BottomChrome(
@@ -74,9 +75,10 @@ internal fun BottomChrome(
     tagsEditable: Boolean,
     actions: BarActions,
     modifier: Modifier = Modifier,
+    photoBar: (@Composable () -> Unit)? = null,
 ) {
     val tags = shown.tags.orEmpty()
-    if (slots.isEmpty() && tags.isEmpty()) return
+    if (slots.isEmpty() && tags.isEmpty() && photoBar == null) return
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -89,6 +91,7 @@ internal fun BottomChrome(
             val labels = availableTags.mapNotNull { tag -> tag.label?.let { tag.id to it } }.toMap()
             TagChips(tags, labels, onRemove = if (tagsEditable) actions.tagToggle else null)
         }
+        photoBar?.invoke()
         if (slots.isNotEmpty()) BottomBar(slots, shown, availableTags, actions)
     }
 }

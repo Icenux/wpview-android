@@ -47,6 +47,11 @@ While it is shown, the viewer hides the system bars together with its own contro
 window back as it was when it leaves the composition. Animated GIFs play when your `ImageLoader`
 is passed in; the viewer adds the decoder and keeps your loader's fetchers and caches.
 
+The settings panel (slideshow, video, display) opens when you set `settingsOpen`. Pass `settings`
+together with `onSettingsChange` to keep the settings yourself; without that pair the viewer
+stores them in its own `SharedPreferences` file `wpview` under `wpview:` keys. With a hardware
+keyboard, ← / → move, Esc closes, 1–5 rate, `f` toggles the favorite and `i` opens the info.
+
 The `:sample` module is a small app that shows the viewer over generated mock media: photos in both
 orientations with thumbnail, preview and original, an animated GIF and a video, 30 items handed
 to the viewer in windows of 10.

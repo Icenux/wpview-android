@@ -38,6 +38,10 @@ internal val AllActions = Capabilities(
  *
  * @param withHandlers Whether the host gives the action callbacks at all.
  * @param facesControlled Whether `showFaces` goes with `onShowFacesChange` (applied like a host).
+ * @param settingsControlled Whether `settings` goes with `onSettingsChange` (applied like a host);
+ *   changes are recorded in [settingsChanges].
+ * @param settingsOpenControlled Whether `settingsOpen` goes with `onSettingsOpenChange` (applied like
+ *   a host); without it `settingsOpen` is only the starting value.
  */
 internal class ViewerHost(
     items: List<ViewerItem>,
@@ -55,6 +59,9 @@ internal class ViewerHost(
     showFaces: Boolean? = null,
     private val withHandlers: Boolean = true,
     private val facesControlled: Boolean = false,
+    private val settingsControlled: Boolean = false,
+    private val settingsOpenControlled: Boolean = false,
+    settingsOpen: Boolean? = null,
     private val withPictureInPicture: Boolean = false,
     private val mediaSourceFactory: MediaSource.Factory? = null,
     /** Players the viewer gets instead of Media3. */
@@ -69,6 +76,8 @@ internal class ViewerHost(
     var locale by mutableStateOf(locale)
     var strings by mutableStateOf(strings)
     var settings by mutableStateOf(settings)
+    var settingsOpen by mutableStateOf(settingsOpen)
+    val settingsChanges = mutableListOf<Settings>()
     val indexChanges = mutableListOf<Int>()
     val requests = mutableListOf<Direction>()
     var closes = 0
@@ -94,6 +103,7 @@ internal class ViewerHost(
                 hasMore = hasMore,
                 availableTags = availableTags,
                 settings = settings,
+                settingsOpen = settingsOpen,
                 locale = locale,
                 strings = strings,
                 showFaces = showFaces,
@@ -119,6 +129,8 @@ internal class ViewerHost(
                 onShowFacesChange = if (facesControlled) ({ events += "faces:$it"; showFaces = it }) else null,
                 onVideoFrame = if (handlers) ({ id, image, at -> events += "frame:$id:$at:${image.mimeType}"; frames += image.file }) else null,
                 onPictureInPictureRequest = if (withPictureInPicture) ({ events += "pip:$it" }) else null,
+                onSettingsChange = if (settingsControlled) ({ settingsChanges += it; settings = it }) else null,
+                onSettingsOpenChange = if (settingsOpenControlled) ({ events += "settingsOpen:$it"; settingsOpen = it }) else null,
             ),
             imageLoader = imageLoader,
             mediaSourceFactory = mediaSourceFactory,

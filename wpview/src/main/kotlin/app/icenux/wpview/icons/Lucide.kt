@@ -225,6 +225,12 @@ internal object Lucide {
     /** `check` */
     val Check: ImageVector by lazy { icon("check", "M20 6 9 17l-5-5") }
 
+    /** `minus` */
+    val Minus: ImageVector by lazy { icon("minus", "M5 12h14") }
+
+    /** `plus` */
+    val Plus: ImageVector by lazy { icon("plus", "M5 12h14", "M12 5v14") }
+
     /**
      * `circle` filled with [fill] and outlined in [stroke]; drawn in its own colors, so do not
      * tint it.
