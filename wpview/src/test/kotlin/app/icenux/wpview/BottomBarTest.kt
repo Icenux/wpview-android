@@ -260,15 +260,19 @@ class BottomBarTest {
     }
 
     @Test
-    fun `quick rotate, crop and edit are there but wait for the editor milestone`() {
+    fun `quick rotate emits onEdit through the gate, Crop and Edit open their screens`() {
         val host = ViewerHost(testItems(2), capabilities = Capabilities(rotate = true, crop = true, edit = true))
         show(host)
         press("Rotate left")
-        press("Rotate right")
+        rule.waitUntil(10_000) { host.events.isNotEmpty() }
+        assertEquals(listOf("edit:a:Rotate"), host.events)
         press("Crop")
+        rule.onNodeWithTag(app.icenux.wpview.edit.QUICK_CROP_TAG).assertExists()
+        rule.onNodeWithText("Cancel").performClick()
+        rule.waitForIdle()
         press("Edit")
-        // TODO(M6): quick rotate and crop emit onEdit, Edit opens the editor.
-        assertEquals(emptyList(), host.events)
+        rule.onNodeWithTag(app.icenux.wpview.edit.EDITOR_TAG).assertExists()
+        assertEquals(listOf("edit:a:Rotate"), host.events)
     }
 
     @Test

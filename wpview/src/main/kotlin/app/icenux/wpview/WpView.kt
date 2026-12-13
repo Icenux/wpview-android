@@ -34,6 +34,11 @@ import app.icenux.wpview.contract.MediaType
 import app.icenux.wpview.contract.WpViewCallbacks
 import app.icenux.wpview.contract.WpViewState
 import app.icenux.wpview.data.RequestMoreEffect
+import app.icenux.wpview.edit.DiscardOverlayOnExit
+import app.icenux.wpview.edit.EditorScreen
+import app.icenux.wpview.edit.QuickCropScreen
+import app.icenux.wpview.edit.rememberEditOverlay
+import app.icenux.wpview.edit.rememberQuickEdits
 import app.icenux.wpview.gestures.ViewerGestureConfiguration
 import app.icenux.wpview.gestures.ViewerKey
 import app.icenux.wpview.gestures.rememberViewerFocus
@@ -126,6 +131,19 @@ public fun WpView(
     val scope = rememberCoroutineScope()
     val focus = rememberViewerFocus()
 
+    // Editing (F-46, F-60 to F-72): quick turns and crops are shown over the host's image until
+    // the host gives the item a new fullSrc (S-41); the editor and the quick crop open over all.
+    val editOverlay = rememberEditOverlay(state.items)
+    val quick = rememberQuickEdits(loader, editOverlay)
+    val activity = rememberHostActivity()
+    DiscardOverlayOnExit(editOverlay) { activity?.isChangingConfigurations == true }
+    val shownItems = if (editOverlay.isEmpty) state.items else state.items.map(editOverlay::shown)
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var croppingId by rememberSaveable { mutableStateOf<String?>(null) }
+    val editingItem = editingId?.let { editId -> state.items.firstOrNull { it.id == editId } }
+    val croppingItem = croppingId?.let { cropId -> state.items.firstOrNull { it.id == cropId } }
+    val editorOpen = editingItem != null || croppingItem != null
+
     // Optimistic changes (F-26): shown at once, dropped per id once the host's truth matches.
     var overlay by remember { mutableStateOf(Overlay.Empty) }
     LaunchedEffect(state.itemState, overlay) {
@@ -147,7 +165,6 @@ public fun WpView(
     }
 
     // Video (F-80 to F-90): one player for the viewer, a controller for the current video.
-    val activity = rememberHostActivity()
     val players = rememberVideoPlayers(mediaSourceFactory)
     // The slideshow plays videos muted and to their end (`ux.md`, Slideshow). Set here, before the
     // controller below loads and maybe starts the video, so not a single frame plays aloud.
@@ -239,13 +256,14 @@ public fun WpView(
                     .fillMaxSize()
                     .background(Color.Black)
                     .testTag(VIEWER_TAG)
-                    .viewerKeys(focus, onKey = onKey),
+                    // The editor has its own keys (Esc, Ctrl+Z); the viewer's are off meanwhile.
+                    .viewerKeys(focus, enabled = !editorOpen, onKey = onKey),
             ) {
                 if (item == null) {
                     EmptyState()
                 } else {
                     Stage(
-                        items = state.items,
+                        items = shownItems,
                         index = state.index,
                         imageLoader = loader,
                         doubleTapFactor = settings.doubleTapZoom,
@@ -343,7 +361,14 @@ public fun WpView(
                                             optimistic(OverlayEntry(tags = Pending(next)))
                                             gate.tagToggle(id, tagId)
                                         },
-                                        // TODO(M6): quick rotate and quick crop emit onEdit through gate.edit, Edit opens the editor.
+                                        rotateLeft = {
+                                            scope.launch { quick.rotate(item, LEFT)?.let { gate.edit(id, it) } }
+                                        },
+                                        rotateRight = {
+                                            scope.launch { quick.rotate(item, RIGHT)?.let { gate.edit(id, it) } }
+                                        },
+                                        crop = { croppingId = id },
+                                        edit = { editingId = id },
                                         info = { gate.info(id) },
                                         share = { gate.share(id) },
                                         delete = { gate.delete(id) },
@@ -352,7 +377,7 @@ public fun WpView(
                                     photoBar = if (photoBarOpen) {
                                         {
                                             PhotoBar(
-                                                items = state.items,
+                                                items = shownItems,
                                                 index = state.index,
                                                 imageLoader = loader,
                                                 hasMore = state.hasMore,
@@ -374,10 +399,38 @@ public fun WpView(
                 if (settingsOpen.value) {
                     SettingsPanel(settings, onChange = settingsState.set, onClose = { settingsOpen.set(false) })
                 }
+                if (croppingItem != null) {
+                    QuickCropScreen(
+                        itemKey = croppingItem.id,
+                        loadSource = { quick.source(croppingItem) },
+                        crop = { source, rect -> quick.crop(croppingItem, source, rect) },
+                        onCrop = { gate.edit(croppingItem.id, it) },
+                        onClose = {
+                            croppingId = null
+                            focus.take()
+                        },
+                    )
+                }
+                if (editingItem != null) {
+                    EditorScreen(
+                        itemKey = editingItem.id,
+                        loadSource = { quick.source(editingItem) },
+                        render = { source, edit -> quick.render(editingItem, source, edit) },
+                        onSave = { gate.edit(editingItem.id, it) },
+                        onClose = {
+                            editingId = null
+                            focus.take()
+                        },
+                    )
+                }
             }
         }
     }
 }
+
+/** Quick turns: left is 270° clockwise, right 90° (S-40). */
+private const val LEFT = 270
+private const val RIGHT = 90
 
 /** When the last item disappears (deleted elsewhere), the viewer asks to close (S-35). */
 @Composable

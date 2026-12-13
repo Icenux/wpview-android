@@ -231,6 +231,47 @@ internal object Lucide {
     /** `plus` */
     val Plus: ImageVector by lazy { icon("plus", "M5 12h14", "M12 5v14") }
 
+    /** `undo-2` */
+    val Undo2: ImageVector by lazy {
+        icon("undo-2", "M9 14 4 9l5-5", "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11")
+    }
+
+    /** `redo-2` */
+    val Redo2: ImageVector by lazy {
+        icon("redo-2", "m15 14 5-5-5-5", "M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13")
+    }
+
+    /** `sliders-horizontal` */
+    val SlidersHorizontal: ImageVector by lazy {
+        icon(
+            "sliders-horizontal",
+            "M10 5H3", "M12 19H3", "M14 3v4", "M16 17v4", "M21 12h-9", "M21 19h-5", "M21 5h-7", "M8 10v4", "M8 12H3",
+        )
+    }
+
+    /** `pencil` */
+    val Pencil: ImageVector by lazy {
+        icon(
+            "pencil",
+            "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
+            "m15 5 4 4",
+        )
+    }
+
+    /** `flip-horizontal-2` */
+    val FlipHorizontal2: ImageVector by lazy {
+        icon("flip-horizontal-2", "m3 7 5 5-5 5V7", "m21 7-5 5 5 5V7", "M12 20v2", "M12 14v2", "M12 8v2", "M12 2v2")
+    }
+
+    /** `eraser` */
+    val Eraser: ImageVector by lazy {
+        icon(
+            "eraser",
+            "M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21",
+            "m5.082 11.09 8.828 8.828",
+        )
+    }
+
     /**
      * `circle` filled with [fill] and outlined in [stroke]; drawn in its own colors, so do not
      * tint it.
