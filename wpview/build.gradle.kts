@@ -6,6 +6,7 @@ import kotlinx.validation.api.loadApiFromJvmClasses
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.roborazzi)
     `maven-publish`
 }
 
@@ -45,6 +46,11 @@ kotlin {
     explicitApi()
 }
 
+// Screenshot tests: `recordRoborazziDebug` writes the references, `verifyRoborazziDebug` compares.
+roborazzi {
+    outputDir.set(file("src/test/screenshots"))
+}
+
 // Prepared for JitPack (see jitpack.yml); nothing is published yet.
 publishing {
     publications {
@@ -63,9 +69,20 @@ dependencies {
     api(libs.coil.compose)
     api(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.coil.gif)
+    implementation(libs.telephoto.zoomable.image.coil3)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
 // Public API check. Neither the binary-compatibility-validator plugin nor the Kotlin plugin's ABI
