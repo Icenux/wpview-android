@@ -1,0 +1,5 @@
+# Prepared for JitPack builds from a git tag. No release has been made yet.
+jdk:
+  - openjdk21
+install:
+  - ./gradlew :wpview:publishToMavenLocal
