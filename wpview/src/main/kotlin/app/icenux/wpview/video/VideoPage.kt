@@ -290,11 +290,12 @@ internal class VideoController(
         val name = frameName(displayFilename(item), position)
         val file = withContext(Dispatchers.IO) {
             val dir = File(context.cacheDir, FRAME_DIR).apply { mkdirs() }
-            File(dir, name).also { out ->
-                out.outputStream().use { frame.compress(Bitmap.CompressFormat.JPEG, FRAME_JPEG_QUALITY, it) }
-                frame.recycle()
-            }
-        }
+            // The name comes from the host's data; never write outside the frame directory.
+            val out = frameFile(dir, name)
+            out?.outputStream()?.use { frame.compress(Bitmap.CompressFormat.JPEG, FRAME_JPEG_QUALITY, it) }
+            frame.recycle()
+            out
+        } ?: return null
         return EditedImage(file, "image/jpeg") to position
     }
 }

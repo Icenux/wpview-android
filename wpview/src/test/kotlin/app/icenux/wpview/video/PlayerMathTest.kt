@@ -50,7 +50,36 @@ class PlayerMathTest {
         assertEquals("clip_00-01-05.jpg", frameName("clip.mp4", 65_400))
         assertEquals("my.trip_01-00-00.jpg", frameName("my.trip.mov", 3_600_000))
         assertEquals("noext_00-00-00.jpg", frameName("noext", -5))
-        assertEquals("video_00-00-01.jpg", frameName(".mp4", 1_000))
+        assertEquals("frame_00-00-01.jpg", frameName(".mp4", 1_000))
+    }
+
+    @Test
+    fun `a frame name from the host's file name never leaves its directory`() {
+        // The name comes from the host's data (filename or the end of the URL).
+        assertEquals("evil_00-00-00.jpg", frameName("../../evil.jpg", 0))
+        assertEquals("c_00-00-00.jpg", frameName("a/b\\c.png", 0))
+        assertEquals("frame_00-00-00.jpg", frameName("..", 0))
+        assertEquals("frame_00-00-00.jpg", frameName("", 0))
+        assertEquals("frame_00-00-00.jpg", frameName("/", 0))
+        assertEquals("my_trip_v_ra_00-00-00.jpg", frameName("my trip:v\u00fdra.mov", 0))
+        assertEquals("hidden_00-00-00.jpg", frameName("...hidden.mp4", 0))
+        assertEquals(80, frameName("x".repeat(300) + ".mp4", 0).substringBeforeLast("_00-00-00.jpg").length)
+    }
+
+    @Test
+    fun `a frame file is written only inside the frame directory`() {
+        val dir = kotlin.io.path.createTempDirectory("frames").toFile()
+        try {
+            for (name in listOf("../../evil.jpg", "a/b\\c.png", "..", "", "my trip.mov")) {
+                val file = frameFile(dir, frameName(name, 0))
+                assertEquals(dir.canonicalFile, file?.canonicalFile?.parentFile, name)
+            }
+            // A name that would escape is refused even when it was not made by frameName.
+            assertEquals(null, frameFile(dir, "../escape.jpg"))
+            assertEquals(null, frameFile(dir, "sub/inner.jpg"))
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 
     @Test

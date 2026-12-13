@@ -349,6 +349,18 @@ class VideoTest {
     }
 
     @Test
+    fun `a frame of a video with a hostile file name is saved inside the frame directory`() {
+        val hostile = testVideo("v").copy(filename = "../../evil.mp4")
+        val host = ViewerHost(listOf(hostile), capabilities = Capabilities(videoFrame = true))
+        show(host)
+        press("Save this frame")
+        rule.waitUntil(5_000) { host.frames.isNotEmpty() }
+        val file = host.frames.single()
+        assertEquals("evil_00-00-00.jpg", file.name)
+        assertEquals(java.io.File(activity.cacheDir, "wpview-frames").canonicalFile, file.canonicalFile.parentFile)
+    }
+
+    @Test
     fun `the picture-in-picture button asks the host, leaving the app asks it with auto`() {
         shadowOf(activity.packageManager).setSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE, true)
         val host = ViewerHost(listOf(testVideo("v")), withPictureInPicture = true)
