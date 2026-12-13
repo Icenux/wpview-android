@@ -17,6 +17,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import app.icenux.wpview.contract.FaceBox
 import app.icenux.wpview.contract.MediaType
+import app.icenux.wpview.contract.Settings
 import app.icenux.wpview.contract.ViewerItem
 import app.icenux.wpview.gestures.doubleTapZoom
 import app.icenux.wpview.gestures.isZoomedIn
@@ -26,6 +27,8 @@ import app.icenux.wpview.gestures.toScreen
 import app.icenux.wpview.ui.FaceBoxes
 import app.icenux.wpview.ui.PhotoError
 import app.icenux.wpview.ui.faceAt
+import app.icenux.wpview.video.VideoController
+import app.icenux.wpview.video.VideoPage
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
@@ -64,8 +67,9 @@ private class CoordinatesRef {
 }
 
 /**
- * One item on the stage. A photo zooms and pans (telephoto); a video shows its poster until the
- * player arrives (M4). A failed load shows `viewer.photoError`, gestures keep working.
+ * One item on the stage. A photo zooms and pans (telephoto); a video is a [VideoPage], played
+ * through [video] when it is the current item. A photo that fails to load shows
+ * `viewer.photoError`, gestures keep working.
  *
  * Over a photo it draws [faces] (F-50); a tap on a box goes to [onFaceTap] instead of
  * toggling the chrome (F-51).
@@ -85,7 +89,13 @@ internal fun ItemView(
     modifier: Modifier = Modifier,
     faces: List<FaceBox> = emptyList(),
     onFaceTap: ((faceId: String, at: Offset) -> Unit)? = null,
+    video: VideoController? = null,
+    settings: Settings = Settings(),
 ) {
+    if (item.type == MediaType.Video) {
+        VideoPage(item, imageLoader, video, settings, onTap, onLongPress)
+        return
+    }
     val slop = with(LocalDensity.current) { TAP_SLOP.toPx() }
     val coordinates = remember { CoordinatesRef() }
     val context = LocalPlatformContext.current
@@ -102,15 +112,6 @@ internal fun ItemView(
     Box(modifier.fillMaxSize()) {
         when {
             failed -> PhotoError(track.tapAndLongPress({ coordinates.value }, onTap, onLongPress))
-
-            item.type == MediaType.Video -> AsyncImage(
-                model = cached(context, sources.data),
-                contentDescription = description,
-                imageLoader = imageLoader,
-                contentScale = ContentScale.Fit,
-                onError = { failed = true },
-                modifier = track.tapAndLongPress({ coordinates.value }, onTap, onLongPress),
-            )
 
             else -> {
                 val placeholder = sources.placeholder

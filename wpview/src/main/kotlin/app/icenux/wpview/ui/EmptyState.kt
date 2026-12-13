@@ -32,6 +32,12 @@ internal fun PhotoError(modifier: Modifier = Modifier) {
     CenteredMessage(Lucide.ImageOff, texts[Text.PhotoError], modifier)
 }
 
+/** A video that cannot be played: icon `video-off` and `video.error`. */
+@Composable
+internal fun VideoError(modifier: Modifier = Modifier) {
+    CenteredMessage(Lucide.VideoOff, texts[Text.VideoError], modifier)
+}
+
 @Composable
 private fun CenteredMessage(icon: ImageVector, text: String, modifier: Modifier) {
     Column(

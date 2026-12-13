@@ -171,6 +171,6 @@ private fun BarButton(slot: BarSlot, shown: ItemState, width: Dp, actions: BarAc
         Action.Share -> ChromeIconButton(Lucide.Share2, texts[Text.Share], use(actions.share), width = width)
         Action.Delete -> ChromeIconButton(Lucide.Trash2, texts[Text.Delete], use(actions.delete), width = width)
         Action.Restore -> ChromeIconButton(Lucide.ArchiveRestore, texts[Text.Restore], use(actions.restore), width = width)
-        Action.Slideshow, Action.FaceTap -> Unit
+        Action.Slideshow, Action.FaceTap, Action.VideoFrame, Action.PictureInPicture -> Unit
     }
 }

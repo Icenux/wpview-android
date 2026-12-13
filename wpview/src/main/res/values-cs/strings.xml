@@ -28,4 +28,18 @@
     <string name="wpview_viewer_tags_remove">Odebrat tag {tag}</string>
     <string name="wpview_viewer_faces_hide">Skrýt obličeje</string>
     <string name="wpview_viewer_faces_none">Na této fotce nejsou označené obličeje.</string>
+    <string name="wpview_video_play">Přehrát</string>
+    <string name="wpview_video_pause">Pozastavit</string>
+    <string name="wpview_video_back">Zpět o {n} s</string>
+    <string name="wpview_video_forward">Vpřed o {n} s</string>
+    <string name="wpview_video_brightness" formatted="false">Jas {n} %</string>
+    <string name="wpview_video_volume" formatted="false">Hlasitost {n} %</string>
+    <string name="wpview_video_error">Toto video nejde přehrát.</string>
+    <string name="wpview_video_speed">Rychlost přehrávání {n}×</string>
+    <string name="wpview_video_repeat">Opakovat video</string>
+    <string name="wpview_video_saveFrame">Uložit tento snímek</string>
+    <string name="wpview_video_rotate">Otočit obraz</string>
+    <string name="wpview_video_lockOrientation">Zamknout orientaci obrazovky</string>
+    <string name="wpview_video_pip">Přehrát v malém okně</string>
+    <string name="wpview_video_position">Pozice ve videu</string>
 </resources>

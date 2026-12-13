@@ -1,6 +1,7 @@
 package app.icenux.wpview.testing
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -16,7 +17,10 @@ import app.icenux.wpview.contract.TagOption
 import app.icenux.wpview.contract.ViewerItem
 import app.icenux.wpview.contract.WpViewCallbacks
 import app.icenux.wpview.contract.WpViewState
+import app.icenux.wpview.video.LocalVideoPlayerFactory
+import androidx.media3.exoplayer.source.MediaSource
 import coil3.ImageLoader
+import java.io.File
 import java.util.Locale
 
 /** Every capability of the bottom bar and the faces. */
@@ -51,6 +55,10 @@ internal class ViewerHost(
     showFaces: Boolean? = null,
     private val withHandlers: Boolean = true,
     private val facesControlled: Boolean = false,
+    private val withPictureInPicture: Boolean = false,
+    private val mediaSourceFactory: MediaSource.Factory? = null,
+    /** Players the viewer gets instead of Media3. */
+    val players: FakePlayers = FakePlayers(),
 ) {
     var capabilities by mutableStateOf(capabilities)
     var items by mutableStateOf(items)
@@ -67,9 +75,15 @@ internal class ViewerHost(
     val contextMenus = mutableListOf<Pair<String, Offset>>()
     val events = mutableListOf<String>()
     val faceTaps = mutableListOf<Pair<String, Offset>>()
+    val frames = mutableListOf<File>()
 
     @Composable
     fun Content(imageLoader: ImageLoader) {
+        CompositionLocalProvider(LocalVideoPlayerFactory provides players) { Viewer(imageLoader) }
+    }
+
+    @Composable
+    private fun Viewer(imageLoader: ImageLoader) {
         val handlers = withHandlers
         WpView(
             state = WpViewState(
@@ -103,8 +117,11 @@ internal class ViewerHost(
                 onShare = if (handlers) ({ events += "share:$it" }) else null,
                 onFaceTap = if (handlers) ({ id, face, at -> faceTaps += "$id:$face" to at }) else null,
                 onShowFacesChange = if (facesControlled) ({ events += "faces:$it"; showFaces = it }) else null,
+                onVideoFrame = if (handlers) ({ id, image, at -> events += "frame:$id:$at:${image.mimeType}"; frames += image.file }) else null,
+                onPictureInPictureRequest = if (withPictureInPicture) ({ events += "pip:$it" }) else null,
             ),
             imageLoader = imageLoader,
+            mediaSourceFactory = mediaSourceFactory,
         )
     }
 }

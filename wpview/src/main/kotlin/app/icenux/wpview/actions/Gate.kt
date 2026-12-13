@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import app.icenux.wpview.contract.Capabilities
 import app.icenux.wpview.contract.ColorLabel
 import app.icenux.wpview.contract.EditPatch
+import app.icenux.wpview.contract.EditedImage
 import app.icenux.wpview.contract.ItemState
 import app.icenux.wpview.contract.WpViewCallbacks
 
@@ -23,12 +24,14 @@ internal enum class Action {
     Restore,
     Slideshow,
     FaceTap,
+    VideoFrame,
+    PictureInPicture,
 }
 
 /**
  * The capability gate, the single choke point (port of the web registry): an action is enabled
  * only with its capability **and** its callback (S-30). The slideshow is internal UI and needs
- * only its capability.
+ * only its capability; picture-in-picture has no capability and needs only its callback (`api.md`).
  */
 internal fun isEnabled(action: Action, capabilities: Capabilities, callbacks: WpViewCallbacks): Boolean = when (action) {
     Action.Rate -> capabilities.rate && callbacks.onRate != null
@@ -44,6 +47,8 @@ internal fun isEnabled(action: Action, capabilities: Capabilities, callbacks: Wp
     Action.Restore -> capabilities.restore && callbacks.onRestore != null
     Action.Slideshow -> capabilities.present
     Action.FaceTap -> capabilities.faces && callbacks.onFaceTap != null
+    Action.VideoFrame -> capabilities.videoFrame && callbacks.onVideoFrame != null
+    Action.PictureInPicture -> callbacks.onPictureInPictureRequest != null
 }
 
 /**
@@ -97,6 +102,15 @@ internal class Gate(private val capabilities: Capabilities, private val callback
 
     fun faceTap(id: String, faceId: String, at: Offset) {
         if (isEnabled(Action.FaceTap)) callbacks.onFaceTap?.invoke(id, faceId, at)
+    }
+
+    fun videoFrame(id: String, image: EditedImage, positionMs: Long) {
+        if (isEnabled(Action.VideoFrame)) callbacks.onVideoFrame?.invoke(id, image, positionMs)
+    }
+
+    /** `auto` = leaving the app with `autoPictureInPicture`, otherwise the button. */
+    fun pictureInPicture(auto: Boolean) {
+        if (isEnabled(Action.PictureInPicture)) callbacks.onPictureInPictureRequest?.invoke(auto)
     }
 }
 

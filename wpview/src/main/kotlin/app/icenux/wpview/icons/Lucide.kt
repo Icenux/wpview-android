@@ -148,6 +148,80 @@ internal object Lucide {
         )
     }
 
+    /** `pause` */
+    val Pause: ImageVector by lazy {
+        icon(
+            "pause",
+            "M15 4h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z",
+            "M7 4h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z",
+        )
+    }
+
+    /** `rewind` */
+    val Rewind: ImageVector by lazy { icon("rewind", "M11 19 2 12 11 5Z", "M22 19 13 12 22 5Z") }
+
+    /** `fast-forward` */
+    val FastForward: ImageVector by lazy { icon("fast-forward", "M13 19 22 12 13 5Z", "M2 19 11 12 2 5Z") }
+
+    /** `repeat` */
+    val Repeat: ImageVector by lazy {
+        icon("repeat", "m17 2 4 4-4 4", "M3 11v-1a4 4 0 0 1 4-4h14", "m7 22-4-4 4-4", "M21 13v1a4 4 0 0 1-4 4H3")
+    }
+
+    /** `camera` */
+    val Camera: ImageVector by lazy {
+        icon(
+            "camera",
+            "M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z",
+            "M9 13a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
+        )
+    }
+
+    /** `lock` */
+    val Lock: ImageVector by lazy { icon("lock", LOCK_BODY, "M7 11V7a5 5 0 0 1 10 0v4") }
+
+    /** `lock-open` */
+    val LockOpen: ImageVector by lazy { icon("lock-open", LOCK_BODY, "M7 11V7a5 5 0 0 1 9.9-1") }
+
+    /** `picture-in-picture-2` */
+    val PictureInPicture2: ImageVector by lazy {
+        icon(
+            "picture-in-picture-2",
+            "M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4",
+            "M14 13h6a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z",
+        )
+    }
+
+    /** `video-off` */
+    val VideoOff: ImageVector by lazy {
+        icon(
+            "video-off",
+            "M10.66 6H14a2 2 0 0 1 2 2v2.5l5.248-3.062A.5.5 0 0 1 22 7.87v8.196",
+            "M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2",
+            "m2 2 20 20",
+        )
+    }
+
+    /** `sun` */
+    val Sun: ImageVector by lazy {
+        icon(
+            "sun",
+            "M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0",
+            "M12 2v2", "M12 20v2", "m4.93 4.93 1.41 1.41", "m17.66 17.66 1.41 1.41",
+            "M2 12h2", "M20 12h2", "m6.34 17.66-1.41 1.41", "m19.07 4.93-1.41 1.41",
+        )
+    }
+
+    /** `volume-2` */
+    val Volume2: ImageVector by lazy {
+        icon(
+            "volume-2",
+            "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z",
+            "M16 9a5 5 0 0 1 0 6",
+            "M19.364 18.364a9 9 0 0 0 0-12.728",
+        )
+    }
+
     /** `check` */
     val Check: ImageVector by lazy { icon("check", "M20 6 9 17l-5-5") }
 
@@ -163,6 +237,8 @@ internal object Lucide {
 
     private const val HEART =
         "M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"
+
+    private const val LOCK_BODY = "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z"
 
     private const val CIRCLE = "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0"
 

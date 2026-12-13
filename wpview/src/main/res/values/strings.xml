@@ -29,4 +29,18 @@
     <string name="wpview_viewer_tags_remove">Remove tag {tag}</string>
     <string name="wpview_viewer_faces_hide">Hide faces</string>
     <string name="wpview_viewer_faces_none">No faces are marked in this one.</string>
+    <string name="wpview_video_play">Play</string>
+    <string name="wpview_video_pause">Pause</string>
+    <string name="wpview_video_back">Back {n} seconds</string>
+    <string name="wpview_video_forward">Forward {n} seconds</string>
+    <string name="wpview_video_brightness" formatted="false">Brightness {n} %</string>
+    <string name="wpview_video_volume" formatted="false">Volume {n} %</string>
+    <string name="wpview_video_error">This video cannot be played.</string>
+    <string name="wpview_video_speed">Playback speed {n}×</string>
+    <string name="wpview_video_repeat">Repeat the video</string>
+    <string name="wpview_video_saveFrame">Save this frame</string>
+    <string name="wpview_video_rotate">Rotate the picture</string>
+    <string name="wpview_video_lockOrientation">Lock the screen orientation</string>
+    <string name="wpview_video_pip">Play in a small window</string>
+    <string name="wpview_video_position">Position in the video</string>
 </resources>
