@@ -1,6 +1,6 @@
 package app.icenux.wpview.video
 
-import java.io.File
+import app.icenux.wpview.io.safeFileBase
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
@@ -73,33 +73,6 @@ internal fun frameName(videoName: String, positionMillis: Long): String {
     val base = safeFileBase(videoName, fallback = "frame")
     val seconds = positionMillis.coerceAtLeast(0) / MILLIS_PER_SECOND
     return String.format(Locale.ROOT, "%s_%02d-%02d-%02d.jpg", base, seconds / 3600, seconds / 60 % 60, seconds % 60)
-}
-
-/** Longest base of a file name the viewer writes. */
-private const val MAX_FILE_BASE = 80
-
-private val UNSAFE_FILE_CHARS = Regex("[^A-Za-z0-9._-]")
-
-/**
- * A safe base for a file named after host data (filename, end of a URL): only the last path
- * component, without its extension, characters outside `[A-Za-z0-9._-]` replaced by `_`, no
- * leading dots, at most 80 characters; [fallback] when nothing is left. Use it for every file the
- * viewer writes from an item's name (video frames, editor output).
- */
-internal fun safeFileBase(name: String, fallback: String): String {
-    val last = name.substringAfterLast('/').substringAfterLast('\\')
-    val base = last.substringBeforeLast('.', last)
-    return base.replace(UNSAFE_FILE_CHARS, "_").trimStart('.').take(MAX_FILE_BASE).ifEmpty { fallback }
-}
-
-/**
- * [name] inside [dir], or `null` when the result would lie anywhere else (a separator or `..`
- * that slipped through); the viewer then writes nothing.
- */
-internal fun frameFile(dir: File, name: String): File? {
-    val file = File(dir, name)
-    val inside = dir.canonicalPath + File.separator
-    return file.takeIf { it.canonicalPath.startsWith(inside) && it.canonicalFile.parentFile == dir.canonicalFile }
 }
 
 /** Speed label without needless decimals in the language of the texts: `1×`, `1.5×` / `1,5×`. */
