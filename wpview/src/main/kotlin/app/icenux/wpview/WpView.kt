@@ -6,11 +6,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -20,6 +23,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.media3.exoplayer.source.MediaSource
+import app.icenux.wpview.actions.Action
+import app.icenux.wpview.actions.Gate
+import app.icenux.wpview.actions.barSlots
+import app.icenux.wpview.contract.ColorLabel
+import app.icenux.wpview.contract.MediaType
 import app.icenux.wpview.contract.Settings
 import app.icenux.wpview.contract.WpViewCallbacks
 import app.icenux.wpview.contract.WpViewState
@@ -27,8 +35,19 @@ import app.icenux.wpview.data.RequestMoreEffect
 import app.icenux.wpview.gestures.ViewerGestureConfiguration
 import app.icenux.wpview.i18n.LocalTexts
 import app.icenux.wpview.i18n.rememberTexts
+import app.icenux.wpview.state.Overlay
+import app.icenux.wpview.state.OverlayAction
+import app.icenux.wpview.state.OverlayEntry
+import app.icenux.wpview.state.Pending
+import app.icenux.wpview.state.reduce
+import app.icenux.wpview.ui.BarActions
+import app.icenux.wpview.ui.BottomChrome
 import app.icenux.wpview.ui.EmptyState
+import app.icenux.wpview.ui.FacesPill
+import app.icenux.wpview.ui.LocalPanelColors
+import app.icenux.wpview.ui.ProgressLine
 import app.icenux.wpview.ui.TopBar
+import app.icenux.wpview.ui.panelColorsFor
 import app.icenux.wpview.view.Stage
 import app.icenux.wpview.view.displayFilename
 import app.icenux.wpview.view.withAnimatedImages
@@ -63,13 +82,22 @@ public fun WpView(
     var photoBarOpen by rememberSaveable { mutableStateOf(false) }
     val item = state.items.getOrNull(state.index)
     val onClose = callbacks.onClose
+    val gate = Gate(state.capabilities, callbacks)
+    val faces = rememberShowFaces(state.showFaces, callbacks.onShowFacesChange)
+
+    // Optimistic changes (F-26): shown at once, dropped per id once the host's truth matches.
+    var overlay by remember { mutableStateOf(Overlay.Empty) }
+    LaunchedEffect(state.itemState, overlay) {
+        val reconciled = overlay.reconcileAll(state.itemState)
+        if (reconciled !== overlay) overlay = reconciled
+    }
 
     LastItemGone(empty = state.items.isEmpty(), onClose = onClose)
     RequestMoreEffect(state.index, state.items.size, state.hasMore, callbacks.onRequestMore)
     ImmersiveMode(hideSystemBars = !chromeVisible)
     BackHandler(enabled = onClose != null) { onClose?.invoke() }
 
-    CompositionLocalProvider(LocalTexts provides texts) {
+    CompositionLocalProvider(LocalTexts provides texts, LocalPanelColors provides panelColorsFor(settings.theme)) {
         ViewerGestureConfiguration {
             Box(modifier.fillMaxSize().background(Color.Black)) {
                 if (item == null) {
@@ -84,6 +112,8 @@ public fun WpView(
                         onClose = onClose,
                         onTap = { chromeVisible = !chromeVisible },
                         onContextMenu = callbacks.onContextMenu,
+                        faces = { id -> if (faces.shown) state.itemState[id]?.faces.orEmpty() else emptyList() },
+                        onFaceTap = if (gate.isEnabled(Action.FaceTap)) gate::faceTap else null,
                     )
                 }
                 AnimatedVisibility(
@@ -92,18 +122,93 @@ public fun WpView(
                     exit = fadeOut(),
                     modifier = Modifier.align(Alignment.TopCenter),
                 ) {
-                    TopBar(
-                        filename = item?.let(::displayFilename).orEmpty(),
-                        showPhotoBar = item != null,
-                        photoBarOpen = photoBarOpen,
-                        // The photobar itself and the slideshow come with the presentation milestone.
-                        onPhotoBar = { photoBarOpen = !photoBarOpen },
-                        onSlideshow = if (item != null && state.capabilities.present) ({}) else null,
-                        onClose = onClose,
-                    )
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        TopBar(
+                            filename = item?.let(::displayFilename).orEmpty(),
+                            showPhotoBar = item != null,
+                            photoBarOpen = photoBarOpen,
+                            // The photobar itself and the slideshow come with the presentation milestone.
+                            onPhotoBar = { photoBarOpen = !photoBarOpen },
+                            onSlideshow = if (item != null && gate.isEnabled(Action.Slideshow)) ({}) else null,
+                            onClose = onClose,
+                        )
+                        if (item != null && faces.shown) {
+                            val noFaces = item.type != MediaType.Image || state.itemState[item.id]?.faces.isNullOrEmpty()
+                            FacesPill(noFaces = noFaces, onHide = { faces.set(false) })
+                        }
+                    }
+                }
+                if (item != null) {
+                    val id = item.id
+                    val shown = overlay.display(id, state.itemState[id])
+                    fun optimistic(patch: OverlayEntry) {
+                        overlay = reduce(overlay, OverlayAction.Set(id, patch))
+                    }
+                    AnimatedVisibility(
+                        visible = chromeVisible,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    ) {
+                        // Keyed by the item, so a picker left open does not move to the next item.
+                        key(id) {
+                            BottomChrome(
+                                slots = barSlots(item.type == MediaType.Video, shown, gate::isEnabled),
+                                shown = shown,
+                                availableTags = state.availableTags,
+                                tagsEditable = gate.isEnabled(Action.Tags),
+                                actions = BarActions(
+                                    rate = { value ->
+                                        optimistic(OverlayEntry(rating = Pending(value)))
+                                        gate.rate(id, value)
+                                    },
+                                    favorite = { next ->
+                                        optimistic(OverlayEntry(favorite = Pending(next)))
+                                        gate.favorite(id, next)
+                                    },
+                                    colorLabel = { label: ColorLabel? ->
+                                        optimistic(OverlayEntry(colorLabel = Pending(label)))
+                                        gate.colorLabel(id, label)
+                                    },
+                                    tagToggle = { tagId ->
+                                        val tags = shown.tags.orEmpty()
+                                        val next = if (tagId in tags) tags - tagId else tags + tagId
+                                        optimistic(OverlayEntry(tags = Pending(next)))
+                                        gate.tagToggle(id, tagId)
+                                    },
+                                    // TODO(M6): quick rotate and quick crop emit onEdit through gate.edit, Edit opens the editor.
+                                    info = { gate.info(id) },
+                                    share = { gate.share(id) },
+                                    delete = { gate.delete(id) },
+                                    restore = { gate.restore(id) },
+                                ),
+                            )
+                        }
+                    }
+                    shown.progress?.let { progress ->
+                        ProgressLine(progress, Modifier.align(Alignment.BottomCenter))
+                    }
                 }
             }
         }
+    }
+}
+
+/** Whether face boxes are shown, and how to change it. */
+private class ShowFaces(val shown: Boolean, val set: (Boolean) -> Unit)
+
+/**
+ * Face boxes are controlled by the host when it gives both `showFaces` and `onShowFacesChange`;
+ * otherwise the viewer keeps the state itself, starting from `showFaces` (hidden by default) and
+ * following it when the host changes it.
+ */
+@Composable
+private fun rememberShowFaces(prop: Boolean?, onChange: ((Boolean) -> Unit)?): ShowFaces {
+    if (prop != null && onChange != null) return ShowFaces(prop, onChange)
+    var local by remember(prop) { mutableStateOf(prop ?: false) }
+    return ShowFaces(local) { next ->
+        local = next
+        onChange?.invoke(next)
     }
 }
 

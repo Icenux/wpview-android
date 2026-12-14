@@ -5,4 +5,27 @@
     <string name="wpview_viewer_action_slideshow">Prezentace</string>
     <string name="wpview_viewer_empty">Není co zobrazit.</string>
     <string name="wpview_viewer_photoError">Tuto fotku nejde zobrazit.</string>
+    <string name="wpview_viewer_action_rate">Hodnocení</string>
+    <string name="wpview_viewer_action_favorite">Přidat do oblíbených</string>
+    <string name="wpview_viewer_action_unfavorite">Odebrat z oblíbených</string>
+    <string name="wpview_viewer_action_colorLabel">Barevný štítek</string>
+    <string name="wpview_viewer_action_tags">Tagy</string>
+    <string name="wpview_viewer_action_rotateLeft">Otočit doleva</string>
+    <string name="wpview_viewer_action_rotateRight">Otočit doprava</string>
+    <string name="wpview_viewer_action_crop">Oříznout</string>
+    <string name="wpview_viewer_action_edit">Upravit</string>
+    <string name="wpview_viewer_action_info">Informace</string>
+    <string name="wpview_viewer_action_share">Sdílet</string>
+    <string name="wpview_viewer_action_delete">Smazat</string>
+    <string name="wpview_viewer_action_restore">Obnovit</string>
+    <string name="wpview_viewer_rating_value">{n} z 5</string>
+    <string name="wpview_viewer_colorLabel_none">Žádný</string>
+    <string name="wpview_viewer_colorLabel_red">Červený</string>
+    <string name="wpview_viewer_colorLabel_yellow">Žlutý</string>
+    <string name="wpview_viewer_colorLabel_green">Zelený</string>
+    <string name="wpview_viewer_colorLabel_blue">Modrý</string>
+    <string name="wpview_viewer_colorLabel_purple">Fialový</string>
+    <string name="wpview_viewer_tags_remove">Odebrat tag {tag}</string>
+    <string name="wpview_viewer_faces_hide">Skrýt obličeje</string>
+    <string name="wpview_viewer_faces_none">Na této fotce nejsou označené obličeje.</string>
 </resources>

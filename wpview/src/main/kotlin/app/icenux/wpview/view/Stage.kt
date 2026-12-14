@@ -23,6 +23,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import app.icenux.wpview.contract.FaceBox
 import app.icenux.wpview.contract.ViewerItem
 import app.icenux.wpview.gestures.SwipeAxis
 import app.icenux.wpview.gestures.SwipeListener
@@ -31,6 +34,7 @@ import app.icenux.wpview.gestures.SwipeThresholds
 import app.icenux.wpview.gestures.dismissAlpha
 import app.icenux.wpview.gestures.isZoomedIn
 import app.icenux.wpview.gestures.rememberPhotoZoomState
+import app.icenux.wpview.gestures.secondaryClick
 import app.icenux.wpview.gestures.swipeGestures
 import app.icenux.wpview.gestures.swipeOutcome
 import coil3.ImageLoader
@@ -62,6 +66,10 @@ private class ZoomRef {
     var current: ZoomableImageState? = null
 }
 
+private class StageCoordinates {
+    var value: LayoutCoordinates? = null
+}
+
 /**
  * The stage: the current item with its neighbours laid out left and right (F-09), one-finger
  * swipe to navigate (F-01) and to close (F-04), zoom and pan of the current photo (F-03).
@@ -69,6 +77,11 @@ private class ZoomRef {
  * A committed swipe first slides the neighbour fully in and only then proposes the new index
  * (S-01). The viewer never changes the index itself: it keeps the slid position until the host
  * applies it, and slides back when the host does not within [INDEX_WAIT_MS].
+ *
+ * A long press or a right click on the current item reports [onContextMenu] (R-13).
+ *
+ * @param faces Face boxes to draw per item id; empty when faces are hidden.
+ * @param onFaceTap Tap on a face box (item id, face id, screen point); `null` = no face taps.
  */
 @Composable
 internal fun Stage(
@@ -81,7 +94,11 @@ internal fun Stage(
     onTap: () -> Unit,
     onContextMenu: ((String, Offset) -> Unit)?,
     modifier: Modifier = Modifier,
+    faces: (String) -> List<FaceBox> = { emptyList() },
+    onFaceTap: ((itemId: String, faceId: String, at: Offset) -> Unit)? = null,
 ) {
+    val stageCoordinates = remember { StageCoordinates() }
+    val contextMenu by rememberUpdatedState(onContextMenu)
     val density = LocalDensity.current
     val thresholds = remember(density) { SwipeThresholds.of(density) }
     val scope = rememberCoroutineScope()
@@ -158,7 +175,13 @@ internal fun Stage(
             .fillMaxSize()
             .clipToBounds()
             .onSizeChanged { width = it.width.toFloat() }
+            .onGloballyPositioned { stageCoordinates.value = it }
             .testTag(STAGE_TAG)
+            .secondaryClick(
+                enabled = onContextMenu != null,
+                coordinates = { stageCoordinates.value },
+                onSecondaryClick = { at -> inputs.items.getOrNull(inputs.index)?.let { contextMenu?.invoke(it.id, at) } },
+            )
             .swipeGestures(thresholds, listener),
     ) {
         for (slot in stageSlots(items, index)) {
@@ -186,6 +209,8 @@ internal fun Stage(
                         doubleTapFactor = doubleTapFactor,
                         onTap = onTap,
                         onLongPress = onContextMenu?.let { report -> { at -> report(slot.item.id, at) } },
+                        faces = faces(slot.item.id),
+                        onFaceTap = onFaceTap?.let { report -> { faceId, at -> report(slot.item.id, faceId, at) } },
                     )
                 }
             }

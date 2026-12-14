@@ -6,4 +6,27 @@
     <string name="wpview_viewer_action_slideshow">Slideshow</string>
     <string name="wpview_viewer_empty">There is nothing to show.</string>
     <string name="wpview_viewer_photoError">This photo cannot be shown.</string>
+    <string name="wpview_viewer_action_rate">Rating</string>
+    <string name="wpview_viewer_action_favorite">Add to favorites</string>
+    <string name="wpview_viewer_action_unfavorite">Remove from favorites</string>
+    <string name="wpview_viewer_action_colorLabel">Color label</string>
+    <string name="wpview_viewer_action_tags">Tags</string>
+    <string name="wpview_viewer_action_rotateLeft">Rotate left</string>
+    <string name="wpview_viewer_action_rotateRight">Rotate right</string>
+    <string name="wpview_viewer_action_crop">Crop</string>
+    <string name="wpview_viewer_action_edit">Edit</string>
+    <string name="wpview_viewer_action_info">Info</string>
+    <string name="wpview_viewer_action_share">Share</string>
+    <string name="wpview_viewer_action_delete">Delete</string>
+    <string name="wpview_viewer_action_restore">Restore</string>
+    <string name="wpview_viewer_rating_value">{n} of 5</string>
+    <string name="wpview_viewer_colorLabel_none">None</string>
+    <string name="wpview_viewer_colorLabel_red">Red</string>
+    <string name="wpview_viewer_colorLabel_yellow">Yellow</string>
+    <string name="wpview_viewer_colorLabel_green">Green</string>
+    <string name="wpview_viewer_colorLabel_blue">Blue</string>
+    <string name="wpview_viewer_colorLabel_purple">Purple</string>
+    <string name="wpview_viewer_tags_remove">Remove tag {tag}</string>
+    <string name="wpview_viewer_faces_hide">Hide faces</string>
+    <string name="wpview_viewer_faces_none">No faces are marked in this one.</string>
 </resources>
