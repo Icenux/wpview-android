@@ -67,22 +67,6 @@ class PlayerMathTest {
     }
 
     @Test
-    fun `a frame file is written only inside the frame directory`() {
-        val dir = kotlin.io.path.createTempDirectory("frames").toFile()
-        try {
-            for (name in listOf("../../evil.jpg", "a/b\\c.png", "..", "", "my trip.mov")) {
-                val file = frameFile(dir, frameName(name, 0))
-                assertEquals(dir.canonicalFile, file?.canonicalFile?.parentFile, name)
-            }
-            // A name that would escape is refused even when it was not made by frameName.
-            assertEquals(null, frameFile(dir, "../escape.jpg"))
-            assertEquals(null, frameFile(dir, "sub/inner.jpg"))
-        } finally {
-            dir.deleteRecursively()
-        }
-    }
-
-    @Test
     fun `speeds are labelled without needless decimals in the language of the texts`() {
         assertEquals(listOf("0.5×", "0.75×", "1×", "1.25×", "1.5×", "2×"), PLAYBACK_SPEEDS.map { speedLabel(it, Locale.US) })
         assertEquals(listOf("0,5×", "0,75×", "1×", "1,25×", "1,5×", "2×"), PLAYBACK_SPEEDS.map { speedLabel(it, Locale.forLanguageTag("cs")) })

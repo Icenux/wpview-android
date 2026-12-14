@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.Offset
 import app.icenux.wpview.WpView
 import app.icenux.wpview.contract.Capabilities
 import app.icenux.wpview.contract.Direction
+import app.icenux.wpview.contract.EditPatch
 import app.icenux.wpview.contract.HasMore
 import app.icenux.wpview.contract.ItemState
 import app.icenux.wpview.contract.Settings
@@ -86,6 +87,9 @@ internal class ViewerHost(
     val faceTaps = mutableListOf<Pair<String, Offset>>()
     val frames = mutableListOf<File>()
 
+    /** Every `onEdit` with its patch, in order. */
+    val edits = mutableListOf<Pair<String, EditPatch>>()
+
     @Composable
     fun Content(imageLoader: ImageLoader) {
         CompositionLocalProvider(LocalVideoPlayerFactory provides players) { Viewer(imageLoader) }
@@ -120,7 +124,7 @@ internal class ViewerHost(
                 onFavorite = if (handlers) ({ id, v -> events += "favorite:$id:$v" }) else null,
                 onTagToggle = if (handlers) ({ id, t -> events += "tag:$id:$t" }) else null,
                 onColorLabel = if (handlers) ({ id, l -> events += "label:$id:$l" }) else null,
-                onEdit = if (handlers) ({ id, p -> events += "edit:$id:${p::class.simpleName}" }) else null,
+                onEdit = if (handlers) ({ id, p -> events += "edit:$id:${p::class.simpleName}"; edits += id to p }) else null,
                 onDelete = if (handlers) ({ events += "delete:$it" }) else null,
                 onRestore = if (handlers) ({ events += "restore:$it" }) else null,
                 onInfoOpen = if (handlers) ({ events += "info:$it" }) else null,

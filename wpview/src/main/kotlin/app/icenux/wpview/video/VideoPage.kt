@@ -43,6 +43,7 @@ import app.icenux.wpview.contract.ViewerItem
 import app.icenux.wpview.gestures.SwipeThresholds
 import app.icenux.wpview.gestures.toScreen
 import app.icenux.wpview.ui.VideoError
+import app.icenux.wpview.io.safeFile
 import app.icenux.wpview.view.displayFilename
 import app.icenux.wpview.window.VideoWindow
 import coil3.ImageLoader
@@ -309,7 +310,7 @@ internal class VideoController(
         val file = withContext(Dispatchers.IO) {
             val dir = File(context.cacheDir, FRAME_DIR).apply { mkdirs() }
             // The name comes from the host's data; never write outside the frame directory.
-            val out = frameFile(dir, name)
+            val out = safeFile(dir, name)
             out?.outputStream()?.use { frame.compress(Bitmap.CompressFormat.JPEG, FRAME_JPEG_QUALITY, it) }
             frame.recycle()
             out
