@@ -258,18 +258,20 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 @Composable
 private fun <T> ChoiceRow(label: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     val colors = panelColors
-    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         RowLabel(label)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Each chip is a 48 dp target drawn 36 dp tall, so the rows need no extra spacing.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for ((value, text) in options) {
                 val on = value == selected
                 Box(
                     Modifier
+                        .selectable(selected = on, role = Role.RadioButton) { onSelect(value) }
+                        .touchTarget()
                         .heightIn(min = 36.dp)
                         .clip(ChipShape)
                         .background(if (on) Accent else Color.Transparent)
                         .border(1.dp, if (on) Accent else colors.outline, ChipShape)
-                        .selectable(selected = on, role = Role.RadioButton) { onSelect(value) }
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -308,7 +310,7 @@ private fun PanelIconButton(icon: ImageVector, label: String, onClick: (() -> Un
     val colors = panelColors
     Box(
         Modifier
-            .size(44.dp)
+            .size(MinTouchTarget)
             .clip(CircleShape)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .semantics(mergeDescendants = true) { contentDescription = label },

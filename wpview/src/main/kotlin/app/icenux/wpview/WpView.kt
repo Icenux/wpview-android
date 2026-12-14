@@ -102,6 +102,11 @@ internal const val VIEWER_TAG = "wpview-viewer"
  * `i` work as on the web. Settings without the pair `settings` + `onSettingsChange` are kept in
  * the viewer's own `SharedPreferences` under `wpview:` keys.
  *
+ * Every control has a TalkBack label and role and a touch target of at least 48 dp; only a bottom
+ * bar with more actions than fit at full size narrows its buttons, to no less than 32 dp wide.
+ * Edits (quick rotate, quick crop, the editor) arrive as one `onEdit` each with a new file in the
+ * app's cache directory, which then belongs to the host.
+ *
  * @param state What to show; owned by the host.
  * @param callbacks Intents for the host.
  * @param imageLoader Coil loader supplied by the host, so the viewer shares its cache and authentication.

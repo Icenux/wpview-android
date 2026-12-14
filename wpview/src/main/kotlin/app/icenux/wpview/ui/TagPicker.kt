@@ -53,7 +53,7 @@ internal fun TagPicker(options: List<TagOption>, assigned: List<String>, onToggl
                     .clip(RoundedCornerShape(8.dp))
                     .toggleable(value = on, role = Role.Checkbox, onValueChange = { onToggle(tag.id) })
                     .testTag(tagOptionTag(tag.id))
-                    .heightIn(min = 44.dp)
+                    .heightIn(min = MinTouchTarget)
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

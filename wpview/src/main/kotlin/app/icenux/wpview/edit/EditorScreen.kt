@@ -1,5 +1,7 @@
 package app.icenux.wpview.edit
 
+import app.icenux.wpview.ui.touchTarget
+import androidx.compose.foundation.selection.toggleable
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -592,9 +594,9 @@ private fun DrawPanel(session: EditorSession) {
         Spacer(Modifier.weight(1f))
         Row(
             modifier = Modifier
+                .toggleable(value = brush.erasing, role = Role.Switch) { session.selectEraser(it) }
+                .touchTarget()
                 .clip(RoundedCornerShape(18.dp))
-                .clickable(role = Role.Switch) { session.selectEraser(!brush.erasing) }
-                .semantics(mergeDescendants = true) { this.selected = brush.erasing }
                 .background(if (brush.erasing) Accent else EditorColors.Well)
                 .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,

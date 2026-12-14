@@ -156,6 +156,7 @@ internal fun Pill(text: String, selected: Boolean, onClick: () -> Unit, modifier
     Box(
         modifier = modifier
             .heightIn(min = 48.dp)
+            .widthIn(min = 48.dp)
             .clip(shape)
             .clickable(enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .semantics { this.selected = selected },
