@@ -1,5 +1,6 @@
 package app.icenux.wpview.video
 
+import app.icenux.wpview.ui.MinTouchTarget
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -217,9 +218,9 @@ private fun SpeedButton(speed: Float, onSpeed: (Float) -> Unit) {
                         val text = speedLabel(option, locale)
                         Box(
                             modifier = Modifier
-                                .defaultMinSize(minWidth = 96.dp, minHeight = 40.dp)
+                                .defaultMinSize(minWidth = 96.dp, minHeight = MinTouchTarget)
                                 .clip(RoundedCornerShape(8.dp))
-                                .clickable(role = Role.Button) {
+                                .clickable(role = Role.RadioButton) {
                                     open = false
                                     onSpeed(option)
                                 }
@@ -264,7 +265,7 @@ internal fun SeekBar(positionMs: Long, durationMs: Long, onSeek: (Long) -> Unit,
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(32.dp)
+                .height(MinTouchTarget)
                 .testTag(SEEK_BAR_TAG)
                 .semantics {
                     contentDescription = label

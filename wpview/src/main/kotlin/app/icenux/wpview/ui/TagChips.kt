@@ -1,5 +1,9 @@
 package app.icenux.wpview.ui
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -58,18 +62,25 @@ internal fun TagChips(tagIds: List<String>, labels: Map<String, String>, onRemov
             val removeLabel = texts.format(Text.RemoveTag, "tag" to label)
             Row(
                 modifier = Modifier
-                    .height(32.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(ChipBackground)
-                    .padding(start = 12.dp, end = if (onRemove != null) 4.dp else 12.dp),
+                    .height(MinTouchTarget)
+                    .drawBehind {
+                        // The chip is drawn 32 dp tall; the row is 48 dp so its remove button is a full target.
+                        val chip = 32.dp.toPx()
+                        drawRoundRect(
+                            ChipBackground,
+                            topLeft = Offset(0f, (size.height - chip) / 2),
+                            size = Size(size.width, chip),
+                            cornerRadius = CornerRadius(chip / 2),
+                        )
+                    }
+                    .padding(start = 12.dp, end = if (onRemove != null) 0.dp else 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BasicText(label, style = TextStyle(color = ChromeContent, fontSize = 14.sp))
                 if (onRemove != null) {
                     Box(
                         modifier = Modifier
-                            .padding(start = 4.dp)
-                            .size(24.dp)
+                            .size(MinTouchTarget)
                             .clip(CircleShape)
                             .clickable(role = Role.Button) { onRemove(id) }
                             .semantics { contentDescription = removeLabel },

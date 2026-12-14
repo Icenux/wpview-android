@@ -116,9 +116,10 @@ internal fun FacesPill(noFaces: Boolean, onHide: () -> Unit, modifier: Modifier 
     ) {
         Box(
             modifier = Modifier
+                .clickable(role = Role.Button, onClick = onHide)
+                .touchTarget()
                 .clip(RoundedCornerShape(50))
                 .background(Accent)
-                .clickable(role = Role.Button, onClick = onHide)
                 .heightIn(min = 36.dp)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center,
