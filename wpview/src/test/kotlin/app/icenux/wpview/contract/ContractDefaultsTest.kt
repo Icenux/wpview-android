@@ -35,8 +35,8 @@ class ContractDefaultsTest {
     }
 
     @Test
-    fun `WpViewState defaults`() {
-        val state = WpViewState(items = emptyList(), index = 0, itemState = emptyMap())
+    fun `wpviewState defaults`() {
+        val state = wpviewState(items = emptyList(), index = 0, itemState = emptyMap())
         assertEquals(Capabilities(), state.capabilities)
         assertEquals(HasMore(prev = false, next = false), state.hasMore)
         assertEquals(emptyList(), state.availableTags)
@@ -57,7 +57,7 @@ class ContractDefaultsTest {
 
     @Test
     fun `callbacks other than onIndexChange are optional`() {
-        val cb = WpViewCallbacks(onIndexChange = {})
+        val cb = wpviewCallbacks(onIndexChange = {})
         assertEquals(null, cb.onRate)
         assertEquals(null, cb.onClose)
         assertEquals(null, cb.onPictureInPictureRequest)

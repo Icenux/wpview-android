@@ -31,8 +31,8 @@ import app.icenux.wpview.actions.Gate
 import app.icenux.wpview.actions.barSlots
 import app.icenux.wpview.contract.ColorLabel
 import app.icenux.wpview.contract.MediaType
-import app.icenux.wpview.contract.WpViewCallbacks
-import app.icenux.wpview.contract.WpViewState
+import app.icenux.wpview.contract.wpviewCallbacks
+import app.icenux.wpview.contract.wpviewState
 import app.icenux.wpview.data.RequestMoreEffect
 import app.icenux.wpview.edit.DiscardOverlayOnExit
 import app.icenux.wpview.edit.EditorScreen
@@ -114,9 +114,9 @@ internal const val VIEWER_TAG = "wpview-viewer"
  * @param mediaSourceFactory Optional source of video data (e.g. authenticated or `content://`); `null` = default.
  */
 @Composable
-public fun WpView(
-    state: WpViewState,
-    callbacks: WpViewCallbacks,
+public fun wpview(
+    state: wpviewState,
+    callbacks: wpviewCallbacks,
     imageLoader: ImageLoader,
     modifier: Modifier = Modifier,
     mediaSourceFactory: MediaSource.Factory? = null,

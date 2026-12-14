@@ -5,7 +5,7 @@ import app.icenux.wpview.contract.Capabilities
 import app.icenux.wpview.contract.EditPatch
 import app.icenux.wpview.contract.EditedImage
 import app.icenux.wpview.contract.ItemState
-import app.icenux.wpview.contract.WpViewCallbacks
+import app.icenux.wpview.contract.wpviewCallbacks
 import org.junit.Test
 import java.io.File
 import kotlin.test.assertEquals
@@ -22,7 +22,7 @@ class GateTest {
         videoFrame = true,
     )
 
-    private fun callbacks() = WpViewCallbacks(
+    private fun callbacks() = wpviewCallbacks(
         onIndexChange = {},
         onRate = { id, v -> events += "rate:$id:$v" },
         onFavorite = { id, v -> events += "favorite:$id:$v" },
@@ -48,8 +48,8 @@ class GateTest {
 
     @Test
     fun `S-30 a capability without its handler is disabled`() {
-        assertFalse(isEnabled(Action.Rate, Capabilities(rate = true), WpViewCallbacks(onIndexChange = {})))
-        assertFalse(isEnabled(Action.Restore, Capabilities(restore = true), WpViewCallbacks(onIndexChange = {})))
+        assertFalse(isEnabled(Action.Rate, Capabilities(rate = true), wpviewCallbacks(onIndexChange = {})))
+        assertFalse(isEnabled(Action.Restore, Capabilities(restore = true), wpviewCallbacks(onIndexChange = {})))
     }
 
     @Test
@@ -70,7 +70,7 @@ class GateTest {
         assertEquals(listOf("pip:false", "pip:true"), events)
         Gate(Capabilities(videoFrame = true), callbacks()).videoFrame("v", image, 42_000)
         assertEquals("frame:v:42000", events.last())
-        val silent = Gate(Capabilities(videoFrame = true), WpViewCallbacks(onIndexChange = {}))
+        val silent = Gate(Capabilities(videoFrame = true), wpviewCallbacks(onIndexChange = {}))
         assertFalse(silent.isEnabled(Action.VideoFrame))
         assertFalse(silent.isEnabled(Action.PictureInPicture))
         silent.videoFrame("v", image, 1)
@@ -80,8 +80,8 @@ class GateTest {
 
     @Test
     fun `S-30 the slideshow needs only its capability`() {
-        assertTrue(isEnabled(Action.Slideshow, Capabilities(present = true), WpViewCallbacks(onIndexChange = {})))
-        assertFalse(isEnabled(Action.Slideshow, Capabilities(), WpViewCallbacks(onIndexChange = {})))
+        assertTrue(isEnabled(Action.Slideshow, Capabilities(present = true), wpviewCallbacks(onIndexChange = {})))
+        assertFalse(isEnabled(Action.Slideshow, Capabilities(), wpviewCallbacks(onIndexChange = {})))
     }
 
     @Test
@@ -131,7 +131,7 @@ class GateTest {
 
     @Test
     fun `S-30 a missing handler never throws`() {
-        val gate = Gate(all, WpViewCallbacks(onIndexChange = {}))
+        val gate = Gate(all, wpviewCallbacks(onIndexChange = {}))
         gate.rate("a", 3)
         gate.delete("a")
         gate.edit("a", EditPatch.Rotate(90, image))

@@ -56,14 +56,14 @@ The library brings Media3 ExoPlayer for video.
 var index by rememberSaveable { mutableIntStateOf(0) }
 var itemState by remember { mutableStateOf(emptyMap<String, ItemState>()) }
 
-WpView(
-    state = WpViewState(
+wpview(
+    state = wpviewState(
         items = items,                // a window of your gallery, not necessarily all of it
         index = index,
         itemState = itemState,        // your current truth per item id
         capabilities = Capabilities(rate = true, favorite = true, share = true),
     ),
-    callbacks = WpViewCallbacks(
+    callbacks = wpviewCallbacks(
         onIndexChange = { index = it },
         onClose = { finish() },
         onRate = { id, value -> itemState = itemState + (id to (itemState[id] ?: ItemState()).copy(rating = value)) },
@@ -88,10 +88,10 @@ is passed in; the viewer adds the decoder and keeps your loader's fetchers and c
 
 ## API overview
 
-All public types are in `app.icenux.wpview` (the `WpView` composable) and
+All public types are in `app.icenux.wpview` (the `wpview` composable) and
 `app.icenux.wpview.contract`. The binary API is tracked in [`wpview/api/wpview.api`](./wpview/api/wpview.api).
 
-### `WpViewState`
+### `wpviewState`
 
 | Property | Meaning |
 | --- | --- |
@@ -105,7 +105,7 @@ All public types are in `app.icenux.wpview` (the `WpView` composable) and
 | `showFaces` | Controlled visibility of face boxes, together with `onShowFacesChange`. |
 | `locale`, `strings` | Language of the texts and overrides by spec key, e.g. `"viewer.action.close" to "Done"`. |
 
-### `WpViewCallbacks`
+### `wpviewCallbacks`
 
 `onIndexChange` is required; every other callback is optional and hides its action when `null`.
 
@@ -161,7 +161,7 @@ ExoPlayer. To load them through your own HTTP stack, authentication or `content:
 a `MediaSource.Factory`:
 
 ```kotlin
-WpView(state, callbacks, imageLoader, mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory))
+wpview(state, callbacks, imageLoader, mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory))
 ```
 
 ### Picture-in-picture

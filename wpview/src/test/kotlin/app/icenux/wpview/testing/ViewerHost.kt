@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
-import app.icenux.wpview.WpView
+import app.icenux.wpview.wpview
 import app.icenux.wpview.contract.Capabilities
 import app.icenux.wpview.contract.Direction
 import app.icenux.wpview.contract.EditPatch
@@ -16,8 +16,8 @@ import app.icenux.wpview.contract.ItemState
 import app.icenux.wpview.contract.Settings
 import app.icenux.wpview.contract.TagOption
 import app.icenux.wpview.contract.ViewerItem
-import app.icenux.wpview.contract.WpViewCallbacks
-import app.icenux.wpview.contract.WpViewState
+import app.icenux.wpview.contract.wpviewCallbacks
+import app.icenux.wpview.contract.wpviewState
 import app.icenux.wpview.video.LocalVideoPlayerFactory
 import androidx.media3.exoplayer.source.MediaSource
 import coil3.ImageLoader
@@ -98,8 +98,8 @@ internal class ViewerHost(
     @Composable
     private fun Viewer(imageLoader: ImageLoader) {
         val handlers = withHandlers
-        WpView(
-            state = WpViewState(
+        wpview(
+            state = wpviewState(
                 items = items,
                 index = index,
                 itemState = itemState,
@@ -112,7 +112,7 @@ internal class ViewerHost(
                 strings = strings,
                 showFaces = showFaces,
             ),
-            callbacks = WpViewCallbacks(
+            callbacks = wpviewCallbacks(
                 onIndexChange = {
                     indexChanges += it
                     if (controlled) index = it

@@ -6,7 +6,7 @@ import app.icenux.wpview.contract.ColorLabel
 import app.icenux.wpview.contract.EditPatch
 import app.icenux.wpview.contract.EditedImage
 import app.icenux.wpview.contract.ItemState
-import app.icenux.wpview.contract.WpViewCallbacks
+import app.icenux.wpview.contract.wpviewCallbacks
 
 /** Actions the viewer offers; each is gated by a capability and (except the slideshow) a callback. */
 internal enum class Action {
@@ -33,7 +33,7 @@ internal enum class Action {
  * only with its capability **and** its callback (S-30). The slideshow is internal UI and needs
  * only its capability; picture-in-picture has no capability and needs only its callback (`api.md`).
  */
-internal fun isEnabled(action: Action, capabilities: Capabilities, callbacks: WpViewCallbacks): Boolean = when (action) {
+internal fun isEnabled(action: Action, capabilities: Capabilities, callbacks: wpviewCallbacks): Boolean = when (action) {
     Action.Rate -> capabilities.rate && callbacks.onRate != null
     Action.Favorite -> capabilities.favorite && callbacks.onFavorite != null
     Action.ColorLabel -> capabilities.colorLabel && callbacks.onColorLabel != null
@@ -55,7 +55,7 @@ internal fun isEnabled(action: Action, capabilities: Capabilities, callbacks: Wp
  * Emits intents only through the gate: a disabled action is a silent no-op, a missing callback
  * never throws. Components get only callbacks that went through here.
  */
-internal class Gate(private val capabilities: Capabilities, private val callbacks: WpViewCallbacks) {
+internal class Gate(private val capabilities: Capabilities, private val callbacks: wpviewCallbacks) {
     fun isEnabled(action: Action): Boolean = isEnabled(action, capabilities, callbacks)
 
     fun rate(id: String, value: Int) {

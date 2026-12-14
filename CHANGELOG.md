@@ -9,7 +9,7 @@ First version: a Jetpack Compose port of the wpview viewer with the same behavio
 
 ### Added
 
-- `WpView` composable with a controlled contract: `WpViewState`, `WpViewCallbacks`,
+- `wpview` composable with a controlled contract: `wpviewState`, `wpviewCallbacks`,
   `Capabilities`, `ItemState`, `Settings`, `EditPatch`; the host owns the state, the viewer shows
   changes optimistically and emits intents.
 - Viewing: swipe between items, swipe down to close, pinch and double-tap zoom (1–6×), a

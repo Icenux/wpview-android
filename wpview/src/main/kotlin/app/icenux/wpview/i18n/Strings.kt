@@ -13,7 +13,7 @@ import androidx.compose.ui.platform.LocalResources
 import app.icenux.wpview.R
 import java.util.Locale
 
-/** A viewer text: its spec key (for overrides in `WpViewState.strings`) and its resource. */
+/** A viewer text: its spec key (for overrides in `wpviewState.strings`) and its resource. */
 internal enum class Text(val key: String, @param:StringRes val res: Int) {
     Close("viewer.action.close", R.string.wpview_viewer_action_close),
     PhotoBar("viewer.action.photobar", R.string.wpview_viewer_action_photobar),

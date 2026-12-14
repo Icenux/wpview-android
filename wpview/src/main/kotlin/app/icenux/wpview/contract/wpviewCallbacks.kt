@@ -28,7 +28,7 @@ import androidx.compose.ui.geometry.Offset
  *   after a tap on the button, `true` when the user leaves the app while a video plays with
  *   `Settings.autoPictureInPicture`. Without it the button is hidden.
  */
-public class WpViewCallbacks(
+public class wpviewCallbacks(
     public val onIndexChange: (Int) -> Unit,
     public val onRate: ((id: String, value: Int) -> Unit)? = null,
     public val onFavorite: ((id: String, next: Boolean) -> Unit)? = null,
