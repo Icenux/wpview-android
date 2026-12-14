@@ -59,6 +59,8 @@ class MainActivity : ComponentActivity() {
             var start by rememberSaveable { mutableIntStateOf(10) }
             var end by rememberSaveable { mutableIntStateOf(10 + WINDOW) }
             var itemState by remember { mutableStateOf(emptyMap<String, ItemState>()) }
+            // The settings panel is opened by the host; the sample opens it from the context menu.
+            var settingsOpen by rememberSaveable { mutableStateOf(false) }
             fun update(id: String, change: (ItemState) -> ItemState) {
                 itemState = itemState + (id to change(itemState[id] ?: ItemState(faces = SampleFaces)))
             }
@@ -77,6 +79,7 @@ class MainActivity : ComponentActivity() {
                     // Shown from the start; the "Hide faces" pill hides them (the viewer keeps that state).
                     showFaces = true,
                     hasMore = HasMore(prev = start > 0, next = end < MockMedia.COUNT),
+                    settingsOpen = settingsOpen,
                 ),
                 callbacks = WpViewCallbacks(
                     onIndexChange = { position = start + it },
@@ -89,7 +92,9 @@ class MainActivity : ComponentActivity() {
                     onContextMenu = { id, at ->
                         val text = getString(R.string.sample_context_menu, id, at.x.toInt(), at.y.toInt())
                         Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+                        settingsOpen = true
                     },
+                    onSettingsOpenChange = { settingsOpen = it },
                     onClose = { finish() },
                     onRate = { id, value -> update(id) { it.copy(rating = value) } },
                     onFavorite = { id, next -> update(id) { it.copy(favorite = next) } },

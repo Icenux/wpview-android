@@ -36,6 +36,9 @@ internal class PlaybackStatus {
     var aspectRatio by mutableFloatStateOf(0f)
     var speed by mutableFloatStateOf(1f)
     var repeat by mutableStateOf(false)
+
+    /** Sound off (the slideshow plays videos muted). */
+    var muted by mutableStateOf(false)
 }
 
 /**
@@ -60,6 +63,9 @@ internal interface VideoPlayer {
     fun setSpeed(speed: Float)
 
     fun setRepeat(repeat: Boolean)
+
+    /** Sound off or on; stays for the videos loaded later. */
+    fun setMuted(muted: Boolean)
 
     /** Where the picture is drawn; `null` detaches [view]. */
     fun setSurface(view: TextureView?)
@@ -145,6 +151,11 @@ internal class Media3VideoPlayer(context: Context, mediaSourceFactory: MediaSour
     override fun setRepeat(repeat: Boolean) {
         player.repeatMode = if (repeat) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
         status.repeat = repeat
+    }
+
+    override fun setMuted(muted: Boolean) {
+        player.volume = if (muted) 0f else 1f
+        status.muted = muted
     }
 
     override fun setSurface(view: TextureView?) {

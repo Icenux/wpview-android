@@ -38,7 +38,16 @@ import app.icenux.wpview.gestures.rememberPhotoZoomState
 import app.icenux.wpview.gestures.secondaryClick
 import app.icenux.wpview.gestures.swipeGestures
 import app.icenux.wpview.gestures.swipeOutcome
+import app.icenux.wpview.present.IncomingItem
+import app.icenux.wpview.present.SlideStep
+import app.icenux.wpview.present.TRANSITION_MS
+import app.icenux.wpview.present.TRANSITION_TAG
+import app.icenux.wpview.present.transitionLooks
+import app.icenux.wpview.contract.SlideshowTransition
 import app.icenux.wpview.video.VideoController
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import app.icenux.wpview.present.LayerLook
 import coil3.ImageLoader
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -55,6 +64,9 @@ internal const val INDEX_WAIT_MS = 1_000L
 
 /** A committed swipe waiting for the host: the stage stays slid until the current item changes. */
 private data class Pending(val fromId: String)
+
+/** A slideshow transition on screen, from the item [fromId]; it stays until the host moves on. */
+private data class Shown(val step: SlideStep, val fromId: String)
 
 /** Things the swipe listener reads at the moment of the gesture. */
 private class StageInputs(
@@ -85,6 +97,10 @@ private class StageCoordinates {
  * @param faces Face boxes to draw per item id; empty when faces are hidden.
  * @param onFaceTap Tap on a face box (item id, face id, screen point); `null` = no face taps.
  * @param video Player of the current item when it is a video.
+ * @param step A slideshow step to animate (S-51): `Slide` to the neighbour slides like a committed
+ *   swipe, `None` proposes the index at once, the others (and `Slide` to an item that is not the
+ *   neighbour) run a [TRANSITION_MS] overlay transition. The index is proposed after the animation;
+ *   [onStepTaken] is called as soon as the stage took the step over.
  */
 @Composable
 internal fun Stage(
@@ -101,6 +117,8 @@ internal fun Stage(
     onFaceTap: ((itemId: String, faceId: String, at: Offset) -> Unit)? = null,
     video: VideoController? = null,
     settings: Settings = Settings(),
+    step: SlideStep? = null,
+    onStepTaken: () -> Unit = {},
 ) {
     val stageCoordinates = remember { StageCoordinates() }
     val contextMenu by rememberUpdatedState(onContextMenu)
@@ -113,6 +131,9 @@ internal fun Stage(
     var pending by remember { mutableStateOf<Pending?>(null) }
     val zoomRef = remember { ZoomRef() }
     val current = items.getOrNull(index)
+    val transition = remember { Animatable(0f) }
+    var shown by remember { mutableStateOf<Shown?>(null) }
+    val stepping = remember { StepFlag() }
 
     // The host applied the index (or changed it otherwise): the new current item sits in the middle.
     val moved = pending.let { it != null && it.fromId != current?.id }
@@ -132,10 +153,51 @@ internal fun Stage(
     }
 
     val inputs by rememberUpdatedState(StageInputs(items, index, onIndexChange, onClose))
+    // The zoomable keeps the first click handler it gets; the tap must reach the current one.
+    val tap by rememberUpdatedState(onTap)
+    val currentTap = remember { { tap() } }
+
+    // The host applied the slideshow's index: the new current item is the incoming picture.
+    LaunchedEffect(shown, current?.id) {
+        if (shown.let { it != null && it.fromId != current?.id }) shown = null
+    }
+    val taken by rememberUpdatedState(onStepTaken)
+    LaunchedEffect(step) {
+        val next = step ?: return@LaunchedEffect
+        taken()
+        val now = inputs
+        val from = now.items.getOrNull(now.index)?.id ?: return@LaunchedEffect
+        scope.launch {
+            stepping.value = true
+            try {
+                when {
+                    next.transition == SlideshowTransition.None -> now.onIndexChange(next.target)
+                    next.transition == SlideshowTransition.Slide && next.target == now.index + 1 -> {
+                        offsetX.animateTo(-width, tween(SWIPE_SETTLE_MS))
+                        pending = Pending(from)
+                        now.onIndexChange(next.target)
+                    }
+                    else -> {
+                        val run = Shown(next, from)
+                        transition.snapTo(0f)
+                        shown = run
+                        transition.animateTo(1f, tween(TRANSITION_MS))
+                        now.onIndexChange(next.target)
+                        // Like a swipe: the incoming picture stays only as long as the host may take.
+                        delay(INDEX_WAIT_MS)
+                        if (shown == run) shown = null
+                    }
+                }
+            } finally {
+                stepping.value = false
+            }
+        }
+    }
     val listener = remember(scope) {
         object : SwipeListener {
             override fun canStart(): Boolean =
-                pending == null && !offsetX.isRunning && zoomRef.current?.isZoomedIn != true
+                pending == null && !offsetX.isRunning && shown == null && !stepping.value &&
+                    zoomRef.current?.isZoomedIn != true
 
             override fun onDrag(axis: SwipeAxis, dx: Float, dy: Float) {
                 scope.launch {
@@ -193,6 +255,7 @@ internal fun Stage(
             key(slot.item.id) {
                 val zoom = rememberPhotoZoomState()
                 val isCurrent = slot.offset == 0
+                val outgoing = shown?.takeIf { isCurrent && it.fromId == slot.item.id }
                 if (isCurrent) SideEffect { zoomRef.current = zoom }
                 // A photo that is no longer current returns to the fitted size.
                 LaunchedEffect(isCurrent) { if (!isCurrent) zoom.zoomableState.resetZoom(animationSpec = snap()) }
@@ -205,6 +268,10 @@ internal fun Stage(
                                 translationY = offsetY.value
                                 alpha = dismissAlpha(offsetY.value, thresholds.down)
                             }
+                            if (outgoing != null) {
+                                val look = transitionLooks(outgoing.step.transition, transition.value).first
+                                applyLook(look)
+                            }
                         },
                 ) {
                     ItemView(
@@ -212,7 +279,7 @@ internal fun Stage(
                         imageLoader = imageLoader,
                         zoom = zoom,
                         doubleTapFactor = doubleTapFactor,
-                        onTap = onTap,
+                        onTap = currentTap,
                         onLongPress = onContextMenu?.let { report -> { at -> report(slot.item.id, at) } },
                         faces = faces(slot.item.id),
                         onFaceTap = onFaceTap?.let { report -> { faceId, at -> report(slot.item.id, faceId, at) } },
@@ -222,5 +289,39 @@ internal fun Stage(
                 }
             }
         }
+        shown?.let { run ->
+            key(run) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .testTag(TRANSITION_TAG)
+                        .graphicsLayer {
+                            val look = transitionLooks(run.step.transition, transition.value).second
+                            applyLook(look)
+                        },
+                ) {
+                    IncomingItem(run.step.item, imageLoader)
+                }
+            }
+        }
     }
+}
+
+/** Whether a slideshow step is being animated; read by the swipe listener. */
+private class StepFlag {
+    var value = false
+}
+
+/** Camera distance of the flip, in multiples of the density (as the platform recommends). */
+private const val FLIP_CAMERA_DISTANCE = 12f
+
+/** Applies one layer [look] of a transition. */
+private fun GraphicsLayerScope.applyLook(look: LayerLook) {
+    alpha = look.alpha
+    scaleX = look.scale
+    scaleY = look.scale
+    rotationY = look.rotationY
+    cameraDistance = FLIP_CAMERA_DISTANCE * density
+    val blurPx = look.blur * density
+    renderEffect = if (blurPx > 0f) BlurEffect(blurPx, blurPx) else null
 }

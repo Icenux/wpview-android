@@ -114,7 +114,18 @@ internal class VideoMemory(
 internal class VideoPlayers(private val create: () -> VideoPlayer) {
     private var player: VideoPlayer? = null
 
-    fun get(): VideoPlayer = player ?: create().also { player = it }
+    /** Sound off for every video while it is set (the slideshow plays videos muted). */
+    var muted: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            player?.setMuted(value)
+        }
+
+    fun get(): VideoPlayer = player ?: create().also {
+        player = it
+        if (muted) it.setMuted(true)
+    }
 
     fun release() {
         player?.release()
@@ -228,6 +239,13 @@ internal class VideoController(
             if (status.ended) player.seekTo(0)
             player.play()
         }
+    }
+
+    /** The slideshow plays the video once to its end (`ux.md`, Slideshow): from the start after an end, without repeat. */
+    fun playToEnd() {
+        if (status.repeat) player.setRepeat(false)
+        if (status.ended) player.seekTo(0)
+        if (!status.playing) player.play()
     }
 
     /** One step back or forward (F-81). */
