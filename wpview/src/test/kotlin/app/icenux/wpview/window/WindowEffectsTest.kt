@@ -10,9 +10,9 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
-import app.icenux.wpview.WpView
-import app.icenux.wpview.contract.WpViewCallbacks
-import app.icenux.wpview.contract.WpViewState
+import app.icenux.wpview.wpview
+import app.icenux.wpview.contract.wpviewCallbacks
+import app.icenux.wpview.contract.wpviewState
 import app.icenux.wpview.testing.TestImages
 import app.icenux.wpview.testing.testItems
 import app.icenux.wpview.view.STAGE_TAG
@@ -59,9 +59,9 @@ class WindowEffectsTest {
         rule.setContent {
             if (open) {
                 CompositionLocalProvider(LocalSystemBars provides bars) {
-                    WpView(
-                        state = WpViewState(items = testItems(3), index = 1, itemState = emptyMap()),
-                        callbacks = WpViewCallbacks(onIndexChange = {}, onClose = { open = false }),
+                    wpview(
+                        state = wpviewState(items = testItems(3), index = 1, itemState = emptyMap()),
+                        callbacks = wpviewCallbacks(onIndexChange = {}, onClose = { open = false }),
                         imageLoader = images.loader,
                     )
                 }
@@ -97,9 +97,9 @@ class WindowEffectsTest {
         rule.setContent {
             if (open) {
                 CompositionLocalProvider(LocalSystemBars provides bars) {
-                    WpView(
-                        state = WpViewState(items = testItems(1), index = 0, itemState = emptyMap()),
-                        callbacks = WpViewCallbacks(onIndexChange = {}),
+                    wpview(
+                        state = wpviewState(items = testItems(1), index = 0, itemState = emptyMap()),
+                        callbacks = wpviewCallbacks(onIndexChange = {}),
                         imageLoader = images.loader,
                     )
                 }

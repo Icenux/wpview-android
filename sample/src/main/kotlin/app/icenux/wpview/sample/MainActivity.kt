@@ -13,7 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import app.icenux.wpview.WpView
+import app.icenux.wpview.wpview
 import app.icenux.wpview.contract.Capabilities
 import app.icenux.wpview.contract.Direction
 import app.icenux.wpview.contract.FaceBox
@@ -21,8 +21,8 @@ import app.icenux.wpview.contract.HasMore
 import app.icenux.wpview.contract.ItemState
 import app.icenux.wpview.contract.TagOption
 import app.icenux.wpview.contract.ViewerItem
-import app.icenux.wpview.contract.WpViewCallbacks
-import app.icenux.wpview.contract.WpViewState
+import app.icenux.wpview.contract.wpviewCallbacks
+import app.icenux.wpview.contract.wpviewState
 import coil3.ImageLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -43,7 +43,7 @@ private val SampleTags = listOf(TagOption("forest", "Forest"), TagOption("family
 private val SampleFaces = listOf(FaceBox("face-1", x = 0.4f, y = 0.3f, w = 0.2f, h = 0.3f, name = "User"))
 
 /**
- * Shows [WpView] over locally generated mock media. Like a real host it owns the index and gives
+ * Shows [wpview] over locally generated mock media. Like a real host it owns the index and gives
  * the viewer only a window of the gallery, extending it when the viewer asks.
  */
 class MainActivity : ComponentActivity() {
@@ -69,8 +69,8 @@ class MainActivity : ComponentActivity() {
                 all = withContext(Dispatchers.IO) { MockMedia.generate(this@MainActivity, mockDir) }
             }
             val window = if (all.isEmpty()) emptyList() else all.subList(start, end.coerceAtMost(all.size))
-            WpView(
-                state = WpViewState(
+            wpview(
+                state = wpviewState(
                     items = window,
                     index = position - start,
                     itemState = window.associate { it.id to (itemState[it.id] ?: ItemState(faces = SampleFaces)) },
@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
                     hasMore = HasMore(prev = start > 0, next = end < MockMedia.COUNT),
                     settingsOpen = settingsOpen,
                 ),
-                callbacks = WpViewCallbacks(
+                callbacks = wpviewCallbacks(
                     onIndexChange = { position = start + it },
                     onRequestMore = { direction ->
                         when (direction) {

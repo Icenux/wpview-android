@@ -4,7 +4,7 @@ import java.util.Locale
 
 /**
  * Everything the viewer shows. The host owns this state; the viewer only proposes
- * changes through [WpViewCallbacks].
+ * changes through [wpviewCallbacks].
  *
  * @property items Window of items, not necessarily the whole gallery.
  * @property index Current position in [items]; controlled by the host.
@@ -18,7 +18,7 @@ import java.util.Locale
  * @property strings Overrides of any text by its spec key, e.g. `viewer.action.close`.
  * @property showFaces Controlled visibility of face boxes (with `onShowFacesChange`).
  */
-public data class WpViewState(
+public data class wpviewState(
     val items: List<ViewerItem>,
     val index: Int,
     val itemState: Map<String, ItemState>,

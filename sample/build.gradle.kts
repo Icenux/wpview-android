@@ -1,4 +1,4 @@
-// Sample app: shows WpView over locally generated mock media (no network).
+// Sample app: shows wpview over locally generated mock media (no network).
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
