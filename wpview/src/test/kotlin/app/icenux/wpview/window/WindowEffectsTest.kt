@@ -10,6 +10,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
+import androidx.core.view.WindowInsetsCompat
 import app.icenux.wpview.wpview
 import app.icenux.wpview.contract.wpviewCallbacks
 import app.icenux.wpview.contract.wpviewState
@@ -110,5 +111,22 @@ class WindowEffectsTest {
         open = false
         rule.waitForIdle()
         assertEquals(before, bars.state)
+    }
+
+    @Test
+    fun `bars count as shown when the status bar is, even if another bar type is missing`() {
+        val shown = WindowInsetsCompat.Builder()
+            .setVisible(WindowInsetsCompat.Type.statusBars(), true)
+            .setVisible(WindowInsetsCompat.Type.navigationBars(), false)
+            .setVisible(WindowInsetsCompat.Type.captionBar(), false)
+            .build()
+        assertTrue(barsVisible(shown))
+        val hidden = WindowInsetsCompat.Builder()
+            .setVisible(WindowInsetsCompat.Type.statusBars(), false)
+            .setVisible(WindowInsetsCompat.Type.navigationBars(), false)
+            .build()
+        assertFalse(barsVisible(hidden))
+        // A view not yet attached has no insets; nothing was hidden by then.
+        assertTrue(barsVisible(null))
     }
 }
