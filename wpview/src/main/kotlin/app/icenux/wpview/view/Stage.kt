@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import app.icenux.wpview.contract.FaceBox
+import app.icenux.wpview.contract.Settings
 import app.icenux.wpview.contract.ViewerItem
 import app.icenux.wpview.gestures.SwipeAxis
 import app.icenux.wpview.gestures.SwipeListener
@@ -37,6 +38,7 @@ import app.icenux.wpview.gestures.rememberPhotoZoomState
 import app.icenux.wpview.gestures.secondaryClick
 import app.icenux.wpview.gestures.swipeGestures
 import app.icenux.wpview.gestures.swipeOutcome
+import app.icenux.wpview.video.VideoController
 import coil3.ImageLoader
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -82,6 +84,7 @@ private class StageCoordinates {
  *
  * @param faces Face boxes to draw per item id; empty when faces are hidden.
  * @param onFaceTap Tap on a face box (item id, face id, screen point); `null` = no face taps.
+ * @param video Player of the current item when it is a video.
  */
 @Composable
 internal fun Stage(
@@ -96,6 +99,8 @@ internal fun Stage(
     modifier: Modifier = Modifier,
     faces: (String) -> List<FaceBox> = { emptyList() },
     onFaceTap: ((itemId: String, faceId: String, at: Offset) -> Unit)? = null,
+    video: VideoController? = null,
+    settings: Settings = Settings(),
 ) {
     val stageCoordinates = remember { StageCoordinates() }
     val contextMenu by rememberUpdatedState(onContextMenu)
@@ -211,6 +216,8 @@ internal fun Stage(
                         onLongPress = onContextMenu?.let { report -> { at -> report(slot.item.id, at) } },
                         faces = faces(slot.item.id),
                         onFaceTap = onFaceTap?.let { report -> { faceId, at -> report(slot.item.id, faceId, at) } },
+                        video = video?.takeIf { isCurrent && it.item.id == slot.item.id },
+                        settings = settings,
                     )
                 }
             }

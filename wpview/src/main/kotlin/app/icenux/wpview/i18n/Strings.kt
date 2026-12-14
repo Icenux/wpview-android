@@ -43,11 +43,28 @@ internal enum class Text(val key: String, @param:StringRes val res: Int) {
     RemoveTag("viewer.tags.remove", R.string.wpview_viewer_tags_remove),
     FacesHide("viewer.faces.hide", R.string.wpview_viewer_faces_hide),
     FacesNone("viewer.faces.none", R.string.wpview_viewer_faces_none),
+    VideoPlay("video.play", R.string.wpview_video_play),
+    VideoPause("video.pause", R.string.wpview_video_pause),
+    VideoBack("video.back", R.string.wpview_video_back),
+    VideoForward("video.forward", R.string.wpview_video_forward),
+    VideoBrightness("video.brightness", R.string.wpview_video_brightness),
+    VideoVolume("video.volume", R.string.wpview_video_volume),
+    VideoError("video.error", R.string.wpview_video_error),
+    VideoSpeed("video.speed", R.string.wpview_video_speed),
+    VideoRepeat("video.repeat", R.string.wpview_video_repeat),
+    VideoSaveFrame("video.saveFrame", R.string.wpview_video_saveFrame),
+    VideoRotate("video.rotate", R.string.wpview_video_rotate),
+    VideoLockOrientation("video.lockOrientation", R.string.wpview_video_lockOrientation),
+    VideoPip("video.pip", R.string.wpview_video_pip),
+    VideoPosition("video.position", R.string.wpview_video_position),
 }
 
 /** Texts in the viewer's language; the host's overrides win over the resources. */
 internal class Texts(private val resources: Resources, private val overrides: Map<String, String>) {
     operator fun get(text: Text): String = overrides[text.key] ?: resources.getString(text.res)
+
+    /** Language of the texts, for numbers in them (`1,5×` in Czech). */
+    val locale: Locale get() = resources.configuration.locales[0]
 
     /** [text] with its `{name}` placeholders replaced, e.g. `format(Text.RatingValue, "n" to 3)`. */
     fun format(text: Text, vararg values: Pair<String, Any>): String =

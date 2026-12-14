@@ -19,6 +19,7 @@ class GateTest {
     private val all = Capabilities(
         rate = true, favorite = true, tag = true, rotate = true, crop = true, delete = true, info = true,
         share = true, present = true, colorLabel = true, edit = true, restore = true, faces = true,
+        videoFrame = true,
     )
 
     private fun callbacks() = WpViewCallbacks(
@@ -33,6 +34,8 @@ class GateTest {
         onColorLabel = { id, l -> events += "label:$id:$l" },
         onRestore = { events += "restore:$it" },
         onFaceTap = { id, f, _ -> events += "face:$id:$f" },
+        onVideoFrame = { id, _, at -> events += "frame:$id:$at" },
+        onPictureInPictureRequest = { events += "pip:$it" },
     )
 
     private val image = EditedImage(File("x.jpg"), "image/jpeg")
@@ -54,8 +57,25 @@ class GateTest {
         val callbacks = callbacks()
         for (action in Action.entries) {
             assertTrue(isEnabled(action, all, callbacks), "$action")
-            assertFalse(isEnabled(action, Capabilities(), callbacks), "$action")
+            if (action != Action.PictureInPicture) assertFalse(isEnabled(action, Capabilities(), callbacks), "$action")
         }
+    }
+
+    @Test
+    fun `S-30 saving a video frame needs videoFrame and onVideoFrame, picture-in-picture only its handler`() {
+        val gate = Gate(Capabilities(), callbacks())
+        gate.videoFrame("v", image, 42_000)
+        gate.pictureInPicture(auto = false)
+        gate.pictureInPicture(auto = true)
+        assertEquals(listOf("pip:false", "pip:true"), events)
+        Gate(Capabilities(videoFrame = true), callbacks()).videoFrame("v", image, 42_000)
+        assertEquals("frame:v:42000", events.last())
+        val silent = Gate(Capabilities(videoFrame = true), WpViewCallbacks(onIndexChange = {}))
+        assertFalse(silent.isEnabled(Action.VideoFrame))
+        assertFalse(silent.isEnabled(Action.PictureInPicture))
+        silent.videoFrame("v", image, 1)
+        silent.pictureInPicture(auto = true)
+        assertEquals(3, events.size)
     }
 
     @Test

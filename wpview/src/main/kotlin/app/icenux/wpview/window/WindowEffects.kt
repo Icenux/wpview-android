@@ -3,6 +3,8 @@ package app.icenux.wpview.window
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
+import android.provider.Settings
 import android.view.View
 import android.view.Window
 import androidx.compose.runtime.Composable
@@ -73,7 +75,7 @@ private class WindowSystemBars(private val window: Window, private val view: Vie
     }
 }
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
+internal tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
@@ -97,4 +99,72 @@ internal fun ImmersiveMode(hideSystemBars: Boolean) {
         onDispose { bars.restore(before) }
     }
     LaunchedEffect(bars, hideSystemBars) { bars.setHidden(hideSystemBars) }
+}
+
+/** Darkest window brightness the gesture allows; full darkness would leave the user without a picture. */
+internal const val MIN_BRIGHTNESS = 0.02f
+
+/** Brightness assumed when neither the window nor the system tells it. */
+private const val DEFAULT_BRIGHTNESS = 0.5f
+
+/**
+ * Window brightness (F-87) and orientation lock (F-86) of one video (R-14). Nothing is touched
+ * until the user changes it; [restore] gives the window back exactly what it had before, when the
+ * video is left or the viewer closes.
+ */
+internal class VideoWindow(private val activity: Activity?) {
+    private var brightnessBefore: Float? = null
+    private var orientationBefore: Int? = null
+
+    /** The orientation is locked by this video. */
+    val locked: Boolean get() = orientationBefore != null
+
+    /** Current brightness 0..1: the window's own, or the system's when the window has none. */
+    fun brightness(): Float {
+        val host = activity ?: return DEFAULT_BRIGHTNESS
+        val own = host.window?.attributes?.screenBrightness ?: return DEFAULT_BRIGHTNESS
+        if (own >= 0f) return own
+        val system = runCatching {
+            Settings.System.getInt(host.contentResolver, Settings.System.SCREEN_BRIGHTNESS)
+        }.getOrNull()
+        return system?.let { it / MAX_SYSTEM_BRIGHTNESS } ?: DEFAULT_BRIGHTNESS
+    }
+
+    /** Sets the brightness of this window only, never below [MIN_BRIGHTNESS]. */
+    fun setBrightness(level: Float) {
+        val window = activity?.window ?: return
+        if (brightnessBefore == null) brightnessBefore = window.attributes.screenBrightness
+        window.attributes = window.attributes.apply { screenBrightness = level.coerceIn(MIN_BRIGHTNESS, 1f) }
+    }
+
+    /** Locks the screen in its current orientation, or gives the orientation back. */
+    fun setLocked(lock: Boolean) {
+        val target = activity ?: return
+        if (lock) {
+            if (orientationBefore == null) orientationBefore = target.requestedOrientation
+            target.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
+        } else {
+            orientationBefore?.let { target.requestedOrientation = it }
+            orientationBefore = null
+        }
+    }
+
+    /** Brightness and orientation as they were before this video changed them. */
+    fun restore() {
+        val window = activity?.window
+        brightnessBefore?.let { before ->
+            if (window != null) window.attributes = window.attributes.apply { screenBrightness = before }
+        }
+        brightnessBefore = null
+        setLocked(false)
+    }
+}
+
+private const val MAX_SYSTEM_BRIGHTNESS = 255f
+
+/** The activity window of the composition, for [VideoWindow]. */
+@Composable
+internal fun rememberHostActivity(): Activity? {
+    val view = LocalView.current
+    return remember(view) { view.context.findActivity() }
 }

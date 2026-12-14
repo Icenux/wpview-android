@@ -23,8 +23,10 @@ import androidx.compose.ui.geometry.Offset
  * @property onRestore Restore requested in trash mode.
  * @property onFaceTap Face box tapped, with the position in screen px.
  * @property onShowFacesChange Face boxes shown or hidden.
- * @property onVideoFrame A video frame saved at the given position.
- * @property onPictureInPictureRequest The viewer asks the activity to enter (`true`) or leave picture-in-picture.
+ * @property onVideoFrame A video frame saved as JPEG at the given position (needs capability `videoFrame`).
+ * @property onPictureInPictureRequest The viewer asks the activity to enter picture-in-picture: `auto = false`
+ *   after a tap on the button, `true` when the user leaves the app while a video plays with
+ *   `Settings.autoPictureInPicture`. Without it the button is hidden.
  */
 public class WpViewCallbacks(
     public val onIndexChange: (Int) -> Unit,
@@ -45,5 +47,5 @@ public class WpViewCallbacks(
     public val onFaceTap: ((id: String, faceId: String, at: Offset) -> Unit)? = null,
     public val onShowFacesChange: ((Boolean) -> Unit)? = null,
     public val onVideoFrame: ((id: String, image: EditedImage, positionMs: Long) -> Unit)? = null,
-    public val onPictureInPictureRequest: ((Boolean) -> Unit)? = null,
+    public val onPictureInPictureRequest: ((auto: Boolean) -> Unit)? = null,
 )

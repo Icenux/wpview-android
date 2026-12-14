@@ -53,13 +53,32 @@ import app.icenux.wpview.view.displayFilename
 import app.icenux.wpview.view.withAnimatedImages
 import app.icenux.wpview.window.ImmersiveMode
 import coil3.ImageLoader
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import app.icenux.wpview.i18n.Text
+import app.icenux.wpview.video.AdjustmentLabel
+import app.icenux.wpview.video.PictureInPictureLink
+import app.icenux.wpview.video.VideoBottomControls
+import app.icenux.wpview.video.VideoCenterControls
+import app.icenux.wpview.video.VideoController
+import app.icenux.wpview.video.rememberInPictureInPicture
+import app.icenux.wpview.video.rememberVideoController
+import app.icenux.wpview.video.rememberVideoPlayers
+import app.icenux.wpview.video.supportsPictureInPicture
+import app.icenux.wpview.window.rememberHostActivity
+import kotlinx.coroutines.launch
 
 /**
  * Full-screen photo and video viewer.
  *
  * The viewer shows [state] and reports what the user wants through [callbacks];
  * it never changes the state itself. While it is shown it hides the system bars together
- * with its own controls and restores the window when it leaves the composition.
+ * with its own controls; a video may change the window's brightness and lock the orientation.
+ * The window gets all of it back when the video is left or the viewer leaves the composition.
+ *
+ * Videos play in Media3 ExoPlayer with the viewer's own controls. For picture-in-picture the
+ * host's activity declares `android:supportsPictureInPicture="true"` and enters the mode in
+ * `onPictureInPictureRequest`; the viewer sets the window's shape and its play / pause button.
  *
  * @param state What to show; owned by the host.
  * @param callbacks Intents for the host.
@@ -84,6 +103,8 @@ public fun WpView(
     val onClose = callbacks.onClose
     val gate = Gate(state.capabilities, callbacks)
     val faces = rememberShowFaces(state.showFaces, callbacks.onShowFacesChange)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     // Optimistic changes (F-26): shown at once, dropped per id once the host's truth matches.
     var overlay by remember { mutableStateOf(Overlay.Empty) }
@@ -92,9 +113,31 @@ public fun WpView(
         if (reconciled !== overlay) overlay = reconciled
     }
 
+    // Video (F-80 to F-90): one player for the viewer, a controller for the current video.
+    val activity = rememberHostActivity()
+    val players = rememberVideoPlayers(mediaSourceFactory)
+    val video = if (item != null && item.type == MediaType.Video) {
+        key(item.id) { rememberVideoController(item, players, activity, settings.autoplayVideo) }
+    } else {
+        null
+    }
+    val inPictureInPicture = rememberInPictureInPicture(activity)
+    val showChrome = chromeVisible && !inPictureInPicture
+    if (video != null) {
+        PictureInPictureLink(
+            activity = activity,
+            playing = video.status.playing,
+            aspectRatio = video.windowAspectRatio,
+            auto = settings.autoPictureInPicture,
+            label = texts[if (video.status.playing) Text.VideoPause else Text.VideoPlay],
+            request = if (gate.isEnabled(Action.PictureInPicture)) gate::pictureInPicture else null,
+            onToggle = video::togglePlay,
+        )
+    }
+
     LastItemGone(empty = state.items.isEmpty(), onClose = onClose)
     RequestMoreEffect(state.index, state.items.size, state.hasMore, callbacks.onRequestMore)
-    ImmersiveMode(hideSystemBars = !chromeVisible)
+    ImmersiveMode(hideSystemBars = !showChrome)
     BackHandler(enabled = onClose != null) { onClose?.invoke() }
 
     CompositionLocalProvider(LocalTexts provides texts, LocalPanelColors provides panelColorsFor(settings.theme)) {
@@ -114,10 +157,20 @@ public fun WpView(
                         onContextMenu = callbacks.onContextMenu,
                         faces = { id -> if (faces.shown) state.itemState[id]?.faces.orEmpty() else emptyList() },
                         onFaceTap = if (gate.isEnabled(Action.FaceTap)) gate::faceTap else null,
+                        video = video,
+                        settings = settings,
                     )
                 }
+                if (video != null && !video.failed) {
+                    AnimatedVisibility(visible = showChrome, enter = fadeIn(), exit = fadeOut()) {
+                        VideoCenterControls(video, settings.seekStepSeconds)
+                    }
+                }
+                video?.adjusting?.let { (adjustment, level) ->
+                    AdjustmentLabel(adjustment, level, Modifier.align(Alignment.TopCenter))
+                }
                 AnimatedVisibility(
-                    visible = chromeVisible,
+                    visible = showChrome,
                     enter = fadeIn(),
                     exit = fadeOut(),
                     modifier = Modifier.align(Alignment.TopCenter),
@@ -141,48 +194,85 @@ public fun WpView(
                 if (item != null) {
                     val id = item.id
                     val shown = overlay.display(id, state.itemState[id])
+                    fun saveFrame(video: VideoController): (() -> Unit)? = if (gate.isEnabled(Action.VideoFrame)) {
+                        {
+                            scope.launch {
+                                video.saveFrame(context)?.let { (image, position) -> gate.videoFrame(id, image, position) }
+                            }
+                        }
+                    } else {
+                        null
+                    }
+                    val pictureInPicture = if (gate.isEnabled(Action.PictureInPicture) && context.supportsPictureInPicture()) {
+                        { gate.pictureInPicture(auto = false) }
+                    } else {
+                        null
+                    }
                     fun optimistic(patch: OverlayEntry) {
                         overlay = reduce(overlay, OverlayAction.Set(id, patch))
                     }
                     AnimatedVisibility(
-                        visible = chromeVisible,
+                        visible = showChrome,
                         enter = fadeIn(),
                         exit = fadeOut(),
                         modifier = Modifier.align(Alignment.BottomCenter),
                     ) {
                         // Keyed by the item, so a picker left open does not move to the next item.
                         key(id) {
-                            BottomChrome(
-                                slots = barSlots(item.type == MediaType.Video, shown, gate::isEnabled),
-                                shown = shown,
-                                availableTags = state.availableTags,
-                                tagsEditable = gate.isEnabled(Action.Tags),
-                                actions = BarActions(
-                                    rate = { value ->
-                                        optimistic(OverlayEntry(rating = Pending(value)))
-                                        gate.rate(id, value)
-                                    },
-                                    favorite = { next ->
-                                        optimistic(OverlayEntry(favorite = Pending(next)))
-                                        gate.favorite(id, next)
-                                    },
-                                    colorLabel = { label: ColorLabel? ->
-                                        optimistic(OverlayEntry(colorLabel = Pending(label)))
-                                        gate.colorLabel(id, label)
-                                    },
-                                    tagToggle = { tagId ->
-                                        val tags = shown.tags.orEmpty()
-                                        val next = if (tagId in tags) tags - tagId else tags + tagId
-                                        optimistic(OverlayEntry(tags = Pending(next)))
-                                        gate.tagToggle(id, tagId)
-                                    },
-                                    // TODO(M6): quick rotate and quick crop emit onEdit through gate.edit, Edit opens the editor.
-                                    info = { gate.info(id) },
-                                    share = { gate.share(id) },
-                                    delete = { gate.delete(id) },
-                                    restore = { gate.restore(id) },
-                                ),
-                            )
+                            Column(Modifier.fillMaxWidth()) {
+                                if (video != null && !video.failed) {
+                                    VideoBottomControls(
+                                        controller = video,
+                                        onSaveFrame = if (gate.isEnabled(Action.VideoFrame)) {
+                                            {
+                                                scope.launch {
+                                                    video.saveFrame(context)?.let { (image, position) ->
+                                                        gate.videoFrame(id, image, position)
+                                                    }
+                                                }
+                                            }
+                                        } else {
+                                            null
+                                        },
+                                        onPictureInPicture = if (gate.isEnabled(Action.PictureInPicture) && context.supportsPictureInPicture()) {
+                                            { gate.pictureInPicture(auto = false) }
+                                        } else {
+                                            null
+                                        },
+                                    )
+                                }
+                                BottomChrome(
+                                    slots = barSlots(item.type == MediaType.Video, shown, gate::isEnabled),
+                                    shown = shown,
+                                    availableTags = state.availableTags,
+                                    tagsEditable = gate.isEnabled(Action.Tags),
+                                    actions = BarActions(
+                                        rate = { value ->
+                                            optimistic(OverlayEntry(rating = Pending(value)))
+                                            gate.rate(id, value)
+                                        },
+                                        favorite = { next ->
+                                            optimistic(OverlayEntry(favorite = Pending(next)))
+                                            gate.favorite(id, next)
+                                        },
+                                        colorLabel = { label: ColorLabel? ->
+                                            optimistic(OverlayEntry(colorLabel = Pending(label)))
+                                            gate.colorLabel(id, label)
+                                        },
+                                        tagToggle = { tagId ->
+                                            val tags = shown.tags.orEmpty()
+                                            val next = if (tagId in tags) tags - tagId else tags + tagId
+                                            optimistic(OverlayEntry(tags = Pending(next)))
+                                            gate.tagToggle(id, tagId)
+                                        },
+                                        // TODO(M6): quick rotate and quick crop emit onEdit through gate.edit, Edit opens the editor.
+                                        info = { gate.info(id) },
+                                        share = { gate.share(id) },
+                                        delete = { gate.delete(id) },
+                                        restore = { gate.restore(id) },
+                                    ),
+                                )
+                            }
                         }
                     }
                     shown.progress?.let { progress ->

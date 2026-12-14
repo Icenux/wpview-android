@@ -1,5 +1,6 @@
 package app.icenux.wpview.sample
 
+import android.app.PictureInPictureParams
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -33,7 +34,7 @@ private const val WINDOW = 10
 /** Every action of the bottom bar; the sample applies the intents to its own state like a host. */
 private val SampleCapabilities = Capabilities(
     rate = true, favorite = true, tag = true, rotate = true, crop = true, delete = true, info = true,
-    share = true, present = true, colorLabel = true, edit = true, faces = true,
+    share = true, present = true, colorLabel = true, edit = true, faces = true, videoFrame = true,
 )
 
 private val SampleTags = listOf(TagOption("forest", "Forest"), TagOption("family", "Family"), TagOption("trip", "Trip"))
@@ -104,6 +105,9 @@ class MainActivity : ComponentActivity() {
                     onShare = { toast(getString(R.string.sample_intent, "share", it)) },
                     onDelete = { toast(getString(R.string.sample_intent, "delete", it)) },
                     onFaceTap = { id, face, _ -> toast(getString(R.string.sample_intent, "face $face", id)) },
+                    onVideoFrame = { id, image, _ -> toast(getString(R.string.sample_intent, "frame ${image.file.name}", id)) },
+                    // The window's shape and button come from the viewer; the empty params are combined with them.
+                    onPictureInPictureRequest = { enterPictureInPictureMode(PictureInPictureParams.Builder().build()) },
                 ),
                 imageLoader = imageLoader,
             )
