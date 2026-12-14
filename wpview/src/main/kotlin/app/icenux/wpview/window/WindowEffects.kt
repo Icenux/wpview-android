@@ -46,7 +46,7 @@ private class WindowSystemBars(private val window: Window, private val view: Vie
     private val barTypes = WindowInsetsCompat.Type.systemBars()
 
     override fun read() = SystemBarsState(
-        visible = ViewCompat.getRootWindowInsets(view)?.isVisible(barTypes) ?: true,
+        visible = barsVisible(ViewCompat.getRootWindowInsets(view)),
         lightStatusBar = controller.isAppearanceLightStatusBars,
         lightNavigationBar = controller.isAppearanceLightNavigationBars,
         transientBehavior = controller.systemBarsBehavior ==
@@ -74,6 +74,15 @@ private class WindowSystemBars(private val window: Window, private val view: Vie
         }
     }
 }
+
+/**
+ * Whether the system bars are shown, judged by the status bar. `isVisible(systemBars())` is true
+ * only when every bar type is visible, and some never are on a given device (the caption bar,
+ * the navigation bar with gesture navigation on some tablets); the viewer would then think the
+ * bars were hidden before it opened and leave them hidden on close.
+ */
+internal fun barsVisible(insets: WindowInsetsCompat?): Boolean =
+    insets?.isVisible(WindowInsetsCompat.Type.statusBars()) ?: true
 
 internal tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
