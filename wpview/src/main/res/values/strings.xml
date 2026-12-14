@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the viewer. Names follow the spec keys: viewer.action.close = wpview_viewer_action_close. -->
+<resources>
+    <string name="wpview_viewer_action_close">Close</string>
+    <string name="wpview_viewer_action_photobar">Photo bar</string>
+    <string name="wpview_viewer_action_slideshow">Slideshow</string>
+    <string name="wpview_viewer_empty">There is nothing to show.</string>
+    <string name="wpview_viewer_photoError">This photo cannot be shown.</string>
+</resources>

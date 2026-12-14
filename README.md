@@ -43,7 +43,13 @@ WpView(
 )
 ```
 
-The `:sample` module is a small app that shows the viewer over generated mock photos.
+While it is shown, the viewer hides the system bars together with its own controls and gives the
+window back as it was when it leaves the composition. Animated GIFs play when your `ImageLoader`
+is passed in; the viewer adds the decoder and keeps your loader's fetchers and caches.
+
+The `:sample` module is a small app that shows the viewer over generated mock media: photos in both
+orientations with thumbnail, preview and original, an animated GIF and a video, 30 items handed
+to the viewer in windows of 10.
 
 ## License
 

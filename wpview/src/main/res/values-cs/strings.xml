@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wpview_viewer_action_close">Zavřít</string>
+    <string name="wpview_viewer_action_photobar">Pás miniatur</string>
+    <string name="wpview_viewer_action_slideshow">Prezentace</string>
+    <string name="wpview_viewer_empty">Není co zobrazit.</string>
+    <string name="wpview_viewer_photoError">Tuto fotku nejde zobrazit.</string>
+</resources>
