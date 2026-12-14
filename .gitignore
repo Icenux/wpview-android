@@ -1,0 +1,22 @@
+# Gradle and Android
+.gradle/
+build/
+local.properties
+.kotlin/
+captures/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Agent tooling
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.claude/
+.serena/

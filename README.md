@@ -9,6 +9,42 @@ It emits intents (`onRate`, `onEdit`, `onDelete`, …) and the host app owns the
 
 > **Status:** in development. There is no release yet.
 
+## Installation
+
+There is no published artifact yet. Until there is, use the sources as a
+[composite build](https://docs.gradle.org/current/userguide/composite_builds.html).
+Clone this repository next to your app and add to the app's `settings.gradle.kts`:
+
+```kotlin
+includeBuild("../wpview-android") {
+    dependencySubstitution {
+        substitute(module("com.github.Icenux:wpview-android")).using(project(":wpview"))
+    }
+}
+```
+
+Then depend on it in the app module:
+
+```kotlin
+dependencies {
+    implementation("com.github.Icenux:wpview-android")
+}
+```
+
+Requirements: minSdk 33, Jetpack Compose, Coil 3 (the app passes its `ImageLoader`).
+
+## Usage
+
+```kotlin
+WpView(
+    state = WpViewState(items = items, index = index, itemState = emptyMap()),
+    callbacks = WpViewCallbacks(onIndexChange = { index = it }, onClose = { finish() }),
+    imageLoader = imageLoader,
+)
+```
+
+The `:sample` module is a small app that shows the viewer over generated mock photos.
+
 ## License
 
 [PolyForm Noncommercial 1.0.0](./LICENSE): free for noncommercial use.
