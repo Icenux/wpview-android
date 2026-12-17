@@ -12,8 +12,8 @@ First version: a Jetpack Compose port of the wpview viewer with the same behavio
 - `wpview` composable with a controlled contract: `wpviewState`, `wpviewCallbacks`,
   `Capabilities`, `ItemState`, `Settings`, `EditPatch`; the host owns the state, the viewer shows
   changes optimistically and emits intents.
-- Viewing: swipe between items, swipe down to close, pinch and double-tap zoom (1–6×), a
-  thumbnail → preview → original chain, preloading of neighbours, animated GIFs, an empty state,
+- Viewing: swipe between items, swipe down to close, swipe up for details, pinch and double-tap
+  zoom (1–6×), a thumbnail → preview → original chain, preloading of neighbours, animated GIFs, an empty state,
   windowing with `onRequestMore`, immersive mode that gives the window back on close.
 - Bottom bar: rating, favorite, color label, tags with a picker and chips, quick rotate, quick
   crop, editor, info, share, delete / restore; actions only with both capability and callback,

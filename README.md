@@ -11,8 +11,8 @@ It emits intents (`onRate`, `onEdit`, `onDelete`, …) and the host app owns the
 
 ## Features
 
-- Photos with pinch and double-tap zoom, swipe between items, swipe down to close, animated GIFs,
-  a preview → original chain that loads the original only when you zoom in.
+- Photos with pinch and double-tap zoom, swipe between items, swipe down to close, swipe up for
+  details, animated GIFs, a preview → original chain that loads the original only when you zoom in.
 - Videos in Media3 ExoPlayer with the viewer's own controls: seek bar, ±seek step, double-tap seek,
   speed, repeat, brightness and volume gestures, rotate, orientation lock, saving a frame,
   picture-in-picture.
@@ -117,7 +117,7 @@ All public types are in `app.icenux.wpview` (the `wpview` composable) and
 | `onRate`, `onFavorite`, `onColorLabel`, `onTagToggle` | The user changed the item's state. |
 | `onEdit(id, patch)` | A quick rotate, a quick crop or the editor produced a new image. |
 | `onDelete`, `onRestore` | Delete (the host confirms) or restore in a trash view. |
-| `onInfoOpen`, `onShare` | Info or Share tapped; the host shows its own UI. |
+| `onInfoOpen`, `onShare` | Info tapped (or the photo swiped up) or Share tapped; the host shows its own UI. |
 | `onContextMenu(id, at)` | Long press or right click, with the position in screen px. |
 | `onFaceTap(id, faceId, at)`, `onShowFacesChange` | A face box tapped; face boxes shown or hidden. |
 | `onVideoFrame(id, image, positionMs)` | A video frame saved as JPEG. |

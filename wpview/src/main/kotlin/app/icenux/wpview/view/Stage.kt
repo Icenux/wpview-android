@@ -74,6 +74,7 @@ private class StageInputs(
     val index: Int,
     val onIndexChange: (Int) -> Unit,
     val onClose: (() -> Unit)?,
+    val onInfo: ((String) -> Unit)?,
 )
 
 private class ZoomRef {
@@ -86,7 +87,8 @@ private class StageCoordinates {
 
 /**
  * The stage: the current item with its neighbours laid out left and right (F-09), one-finger
- * swipe to navigate (F-01) and to close (F-04), zoom and pan of the current photo (F-03).
+ * swipe to navigate (F-01), to close (F-04) and up to open the details, zoom and pan of the
+ * current photo (F-03).
  *
  * A committed swipe first slides the neighbour fully in and only then proposes the new index
  * (S-01). The viewer never changes the index itself: it keeps the slid position until the host
@@ -94,6 +96,7 @@ private class StageCoordinates {
  *
  * A long press or a right click on the current item reports [onContextMenu] (R-13).
  *
+ * @param onInfo Swipe up on the current item (its id); `null` = swipe up springs back.
  * @param faces Face boxes to draw per item id; empty when faces are hidden.
  * @param onFaceTap Tap on a face box (item id, face id, screen point); `null` = no face taps.
  * @param video Player of the current item when it is a video.
@@ -118,6 +121,7 @@ internal fun Stage(
     video: VideoController? = null,
     settings: Settings = Settings(),
     step: SlideStep? = null,
+    onInfo: ((String) -> Unit)? = null,
     onStepTaken: () -> Unit = {},
 ) {
     val stageCoordinates = remember { StageCoordinates() }
@@ -152,7 +156,7 @@ internal fun Stage(
         }
     }
 
-    val inputs by rememberUpdatedState(StageInputs(items, index, onIndexChange, onClose))
+    val inputs by rememberUpdatedState(StageInputs(items, index, onIndexChange, onClose, onInfo))
     // The zoomable keeps the first click handler it gets; the tap must reach the current one.
     val tap by rememberUpdatedState(onTap)
     val currentTap = remember { { tap() } }
@@ -210,13 +214,26 @@ internal fun Stage(
                 val next = now.items.getOrNull(now.index + 1)
                 val prev = now.items.getOrNull(now.index - 1)
                 val from = now.items.getOrNull(now.index) ?: return onCancel()
-                when (swipeOutcome(axis, dx, dy, canNext = next != null, canPrev = prev != null, thresholds)) {
+                val outcome = swipeOutcome(
+                    axis,
+                    dx,
+                    dy,
+                    canNext = next != null,
+                    canPrev = prev != null,
+                    thresholds = thresholds,
+                    canInfo = now.onInfo != null,
+                )
+                when (outcome) {
                     SwipeOutcome.Next -> commit(-width, from.id) { now.onIndexChange(now.index + 1) }
                     SwipeOutcome.Prev -> commit(width, from.id) { now.onIndexChange(now.index - 1) }
                     SwipeOutcome.Close -> {
                         val close = now.onClose ?: return onCancel()
                         scope.launch { offsetY.snapTo(0f) }
                         close()
+                    }
+                    SwipeOutcome.Info -> {
+                        onCancel()
+                        now.onInfo?.invoke(from.id)
                     }
                     SwipeOutcome.Cancel -> onCancel()
                 }
