@@ -12,7 +12,7 @@ import androidx.compose.ui.geometry.Offset
  * @property onTagToggle Tag added or removed.
  * @property onEdit Result of a quick rotate, quick crop or the editor.
  * @property onDelete Delete requested; the host confirms.
- * @property onInfoOpen Info tapped.
+ * @property onInfoOpen Info tapped, the I key, or the photo swiped up.
  * @property onShare Share tapped.
  * @property onContextMenu Long press or right click, with the position in screen px.
  * @property onRequestMore The edge of the window was reached.
