@@ -30,10 +30,18 @@ class SwipeTest {
     }
 
     @Test
-    fun `S-12 swipe down past the threshold closes, up never does`() {
+    fun `S-12 swipe down past the threshold closes, up opens the details only when they exist`() {
         assertEquals(SwipeOutcome.Close, swipeOutcome(SwipeAxis.Vertical, 0f, 100f, canNext = true, canPrev = true, t))
         assertEquals(SwipeOutcome.Cancel, swipeOutcome(SwipeAxis.Vertical, 0f, 99f, canNext = true, canPrev = true, t))
         assertEquals(SwipeOutcome.Cancel, swipeOutcome(SwipeAxis.Vertical, 0f, -300f, canNext = true, canPrev = true, t))
+        assertEquals(
+            SwipeOutcome.Info,
+            swipeOutcome(SwipeAxis.Vertical, 0f, -100f, canNext = true, canPrev = true, t, canInfo = true),
+        )
+        assertEquals(
+            SwipeOutcome.Cancel,
+            swipeOutcome(SwipeAxis.Vertical, 0f, -99f, canNext = true, canPrev = true, t, canInfo = true),
+        )
     }
 
     @Test

@@ -25,7 +25,7 @@ internal val TAP_SLOP = 8.dp
 
 internal enum class SwipeAxis { Horizontal, Vertical }
 
-internal enum class SwipeOutcome { Next, Prev, Close, Cancel }
+internal enum class SwipeOutcome { Next, Prev, Close, Info, Cancel }
 
 /**
  * The axis locks the first time the finger leaves the tap threshold, so a 1 px tremor at the
@@ -37,7 +37,10 @@ internal fun lockAxis(dx: Float, dy: Float, thresholds: SwipeThresholds): SwipeA
     else -> SwipeAxis.Vertical
 }
 
-/** What a finished one-finger drag means. Up never closes; an edge without a neighbour springs back. */
+/**
+ * What a finished one-finger drag means. Down closes, up opens the details when [canInfo]; up never
+ * closes. An edge without a neighbour springs back.
+ */
 internal fun swipeOutcome(
     axis: SwipeAxis,
     dx: Float,
@@ -45,13 +48,18 @@ internal fun swipeOutcome(
     canNext: Boolean,
     canPrev: Boolean,
     thresholds: SwipeThresholds,
+    canInfo: Boolean = false,
 ): SwipeOutcome = when (axis) {
     SwipeAxis.Horizontal -> when {
         dx <= -thresholds.horizontal && canNext -> SwipeOutcome.Next
         dx >= thresholds.horizontal && canPrev -> SwipeOutcome.Prev
         else -> SwipeOutcome.Cancel
     }
-    SwipeAxis.Vertical -> if (dy >= thresholds.down) SwipeOutcome.Close else SwipeOutcome.Cancel
+    SwipeAxis.Vertical -> when {
+        dy >= thresholds.down -> SwipeOutcome.Close
+        dy <= -thresholds.down && canInfo -> SwipeOutcome.Info
+        else -> SwipeOutcome.Cancel
+    }
 }
 
 /** Opacity of a photo dragged down: full in place, fading, never under 40 % (R-09). */

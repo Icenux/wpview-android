@@ -286,6 +286,7 @@ public fun wpview(
                         settings = settings,
                         step = step,
                         onStepTaken = { step = null },
+                        onInfo = if (gate.isEnabled(Action.Info)) gate::info else null,
                     )
                 }
                 if (video != null && !video.failed) {
