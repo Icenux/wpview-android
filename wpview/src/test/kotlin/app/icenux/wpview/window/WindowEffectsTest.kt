@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.core.view.WindowInsetsCompat
@@ -111,6 +112,38 @@ class WindowEffectsTest {
         open = false
         rule.waitForIdle()
         assertEquals(before, bars.state)
+    }
+
+    @Test
+    fun `picture-in-picture hides the chrome but leaves the system bars alone`() {
+        val before = SystemBarsState(visible = true, lightStatusBar = true, lightNavigationBar = true, transientBehavior = false)
+        val bars = FakeBars(before)
+        val images = TestImages(rule.activity)
+        rule.setContent {
+            CompositionLocalProvider(LocalSystemBars provides bars) {
+                wpview(
+                    state = wpviewState(items = testItems(3), index = 1, itemState = emptyMap()),
+                    callbacks = wpviewCallbacks(onIndexChange = {}, onClose = {}),
+                    imageLoader = images.loader,
+                )
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Close").assertExists()
+        val shownBefore = bars.hiddenHistory.toList()
+
+        rule.runOnUiThread { rule.activity.onPictureInPictureModeChanged(true, rule.activity.resources.configuration) }
+        rule.mainClock.advanceTimeBy(500)
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Close").assertDoesNotExist()
+        assertEquals(shownBefore, bars.hiddenHistory, "no bar change while in picture-in-picture")
+
+        rule.runOnUiThread { rule.activity.onPictureInPictureModeChanged(false, rule.activity.resources.configuration) }
+        rule.mainClock.advanceTimeBy(500)
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Close").assertExists()
+        assertEquals(shownBefore, bars.hiddenHistory, "no insets animation on the way back")
+        assertTrue(bars.state.visible)
     }
 
     @Test

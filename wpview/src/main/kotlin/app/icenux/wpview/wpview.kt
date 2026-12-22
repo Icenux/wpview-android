@@ -214,7 +214,11 @@ public fun wpview(
 
     LastItemGone(empty = state.items.isEmpty(), onClose = onClose)
     RequestMoreEffect(state.index, state.items.size, state.hasMore, callbacks.onRequestMore)
-    ImmersiveMode(hideSystemBars = !showChrome)
+    // Picture-in-picture hides the chrome but not the system bars: the small window has no bars,
+    // and bars shown again on the way back would start an insets animation in the middle of the
+    // window's resize. That animation can be dropped before it starts; Compose then waits for its
+    // end and ignores the new insets, so the chrome lay under the bars until toggled (#16).
+    ImmersiveMode(hideSystemBars = !chromeVisible || slideshowOn)
     BackHandler(enabled = onClose != null) { onClose?.invoke() }
     // Back first ends the slideshow or closes the settings panel, then it closes the viewer.
     BackHandler(enabled = slideshowOn, onBack = stopSlideshow)
