@@ -208,3 +208,8 @@ to the viewer in windows of 10.
 [PolyForm Noncommercial 1.0.0](./LICENSE): free for noncommercial use.
 Commercial use is not allowed. Third-party notices (Lucide icons, ISC) are in
 [NOTICE](./NOTICE).
+
+## Internal documentation
+
+Internal development documentation (plans, design, decisions) is not kept in this
+repository. It is maintained on Forgejo, in the folder `wpview-android/`.
