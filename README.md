@@ -7,7 +7,7 @@ both look and behave the same, so people moving between the web and their phone 
 Like wpview, it is a standalone UI component with no networking and no permission logic.
 It emits intents (`onRate`, `onEdit`, `onDelete`, …) and the host app owns the policy.
 
-> **Status:** in development. There is no release yet; see [CHANGELOG.md](./CHANGELOG.md).
+> **Status:** in development; the API may still change. See [CHANGELOG.md](./CHANGELOG.md).
 
 ## Features
 
@@ -25,14 +25,17 @@ It emits intents (`onRate`, `onEdit`, `onDelete`, …) and the host app owns the
 
 ## Installation
 
-There is no published artifact yet. Until there is, use the sources as a
-[composite build](https://docs.gradle.org/current/userguide/composite_builds.html).
-Clone this repository next to your app and add to the app's `settings.gradle.kts`:
+The library is built by [JitPack](https://jitpack.io) from the release tag. Add the repository to
+the app's `settings.gradle.kts`:
 
 ```kotlin
-includeBuild("../wpview-android") {
-    dependencySubstitution {
-        substitute(module("com.github.Icenux:wpview-android")).using(project(":wpview"))
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven("https://jitpack.io") {
+            content { includeGroup("com.github.Icenux") }
+        }
     }
 }
 ```
@@ -41,11 +44,9 @@ Then depend on it in the app module:
 
 ```kotlin
 dependencies {
-    implementation("com.github.Icenux:wpview-android")
+    implementation("com.github.Icenux:wpview-android:0.0.1")
 }
 ```
-
-Publishing through JitPack from a release tag is planned; it is not available yet.
 
 Requirements: minSdk 33, Jetpack Compose, Coil 3 (the app passes its `ImageLoader`).
 The library brings Media3 ExoPlayer for video.
