@@ -206,5 +206,5 @@ to the viewer in windows of 10.
 ## License
 
 [PolyForm Noncommercial 1.0.0](./LICENSE): free for noncommercial use.
-Unlike wpview (MIT), commercial use is not allowed. Third-party notices (Lucide icons, ISC) are in
+Commercial use is not allowed. Third-party notices (Lucide icons, ISC) are in
 [NOTICE](./NOTICE).
