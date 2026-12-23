@@ -51,12 +51,13 @@ roborazzi {
     outputDir.set(file("src/test/screenshots"))
 }
 
-// Prepared for JitPack (see jitpack.yml); nothing is published yet.
+// JitPack builds this publication from a release tag (see jitpack.yml).
 publishing {
     publications {
         register<MavenPublication>("release") {
             groupId = "com.github.Icenux"
             artifactId = "wpview-android"
+            version = "0.0.1"
             afterEvaluate { from(components["release"]) }
         }
     }

@@ -1,4 +1,4 @@
-# Prepared for JitPack builds from a git tag. No release has been made yet.
+# JitPack builds the library from a git tag (the release version).
 jdk:
   - openjdk21
 install:
