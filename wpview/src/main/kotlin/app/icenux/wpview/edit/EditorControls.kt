@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -60,6 +61,10 @@ internal object EditorColors {
 
 internal val LabelStyle = TextStyle(color = EditorColors.Muted, fontSize = 13.sp)
 
+/** Room for a slider's value ("-100") at the normal font size. */
+private val ValueWidth = 40.dp
+private val ValueFontSize = 14.sp
+
 /**
  * A slider with its label and value. A drag is one edit step: [onDrag] reports every value and
  * [onFinished] the end (F-67). Accessibility services and tests set a value in one go.
@@ -80,10 +85,14 @@ internal fun ValueSlider(
     ) {
         BasicText(label, style = LabelStyle, modifier = Modifier.widthIn(min = 64.dp))
         Track(label, value, range, onDrag, onFinished, enabled, Modifier.weight(1f))
+        // Grows with the font, but not with the value: the track must keep its width while dragged.
+        val valueWidth = with(LocalDensity.current) { maxOf(ValueWidth, ValueWidth * (ValueFontSize.toDp() / ValueFontSize.value.dp)) }
         BasicText(
             text = value.toString(),
-            style = TextStyle(color = EditorColors.Content, fontSize = 14.sp, textAlign = TextAlign.End),
-            modifier = Modifier.width(40.dp),
+            style = TextStyle(color = EditorColors.Content, fontSize = ValueFontSize, textAlign = TextAlign.End),
+            modifier = Modifier.width(valueWidth),
+            softWrap = false,
+            maxLines = 1,
         )
     }
 }

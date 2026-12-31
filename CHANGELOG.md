@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `onEditRequest` in `wpviewCallbacks`: a host with its own photo editor opens it from the Edit
+  button instead of the built-in one. Without it nothing changes.
+
+### Changed
+
+- The photo editor uses wide windows (at least 840 × 480 dp and at least 1.3 times wider than
+  tall): the photo on the left, the tools in a panel on the right with every option visible at once,
+  also with a large font. Other windows keep the tools below the photo, and resizing the window
+  keeps the unfinished edit.
+- Drawing in the editor starts only on the photo or at most 24 dp from it, so a thumb holding the
+  device beside the photo draws nothing.
+
 ## [0.0.1] - 2026-12-23
 
 First version: a Jetpack Compose port of the wpview viewer with the same behaviour and texts.

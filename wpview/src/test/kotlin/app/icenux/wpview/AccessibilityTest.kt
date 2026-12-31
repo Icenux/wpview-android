@@ -2,6 +2,7 @@ package app.icenux.wpview
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -9,10 +10,12 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import app.icenux.wpview.contract.Capabilities
 import app.icenux.wpview.contract.FaceBox
 import app.icenux.wpview.contract.ItemState
@@ -30,6 +33,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -42,6 +46,8 @@ import kotlin.test.fail
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = RobolectricDeviceQualifiers.Pixel5)
 class AccessibilityTest {
+    // The v2 rule: with the older one, an effect that loads a photo on Dispatchers.IO goes on, and
+    // lays out, on that worker thread while the test reads the tree on the main one.
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
@@ -179,18 +185,51 @@ class AccessibilityTest {
         rule.waitUntil(10_000) { rule.onAllNodes(hasClickAction()).fetchSemanticsNodes().any { it.name() == "Cancel" } }
         findings += audit("quick crop")
         click("Cancel")
-        press("Edit")
-        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(EDITOR_IMAGE_TAG)).fetchSemanticsNodes().isNotEmpty() }
-        for (tab in listOf("Filters", "Adjust", "Draw", "Crop")) {
-            rule.onNode(hasText(tab) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
-            rule.waitForIdle()
-            shows("Save")
-            findings += audit("editor $tab")
-        }
+        findings += auditEditor("editor")
         click("Rotate")
         press("Close the editor")
         findings += audit("discard dialog")
         assertTrue(rule.onAllNodes(hasText("Discard")).fetchSemanticsNodes().isNotEmpty())
         assertClean(findings)
+    }
+
+    @Test
+    @Config(qualifiers = "w900dp-h600dp")
+    fun `the editor's side panel on a wide screen is named, has roles and big targets`() {
+        show(ViewerHost(testItems(1), capabilities = Capabilities(edit = true)), quadrants = true)
+        assertClean(auditEditor("wide editor"))
+    }
+
+    @Test
+    @Config(qualifiers = "cs-w900dp-h600dp")
+    fun `the editor's side panel keeps big targets and whole words with the font at 200 percent`() {
+        show(ViewerHost(testItems(1), capabilities = Capabilities(edit = true), fontScale = 2f), quadrants = true)
+        fun lines(text: String): Int {
+            val results = mutableListOf<TextLayoutResult>()
+            rule.onNodeWithText(text, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+            return results.single().lineCount
+        }
+        val findings = auditEditor("large font", edit = "Upravit", save = "Uložit", tabs = listOf("Filtry", "Úpravy", "Kreslení", "Ořez"))
+        assertClean(findings)
+        for (text in listOf("Otočit", "Zrcadlit", "Obnovit vše")) assertEquals(1, lines(text), text)
+        click("Kreslení")
+        for (text in listOf("Tenká", "Střední", "Silná", "Guma")) assertEquals(1, lines(text), text)
+    }
+
+    /** Opens the editor and audits each of its [tabs]; stays on the last one. */
+    private fun auditEditor(
+        screen: String,
+        edit: String = "Edit",
+        save: String = "Save",
+        tabs: List<String> = listOf("Filters", "Adjust", "Draw", "Crop"),
+    ): List<String> {
+        press(edit)
+        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(EDITOR_IMAGE_TAG)).fetchSemanticsNodes().isNotEmpty() }
+        return tabs.flatMap { tab ->
+            rule.onNode(hasText(tab) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
+            rule.waitForIdle()
+            shows(save)
+            audit("$screen $tab")
+        }
     }
 }

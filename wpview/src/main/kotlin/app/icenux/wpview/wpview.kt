@@ -105,7 +105,8 @@ internal const val VIEWER_TAG = "wpview-viewer"
  * Every control has a TalkBack label and role and a touch target of at least 48 dp; only a bottom
  * bar with more actions than fit at full size narrows its buttons, to no less than 32 dp wide.
  * Edits (quick rotate, quick crop, the editor) arrive as one `onEdit` each with a new file in the
- * app's cache directory, which then belongs to the host.
+ * app's cache directory, which then belongs to the host. With `onEditRequest` the Edit button asks
+ * the host to open its own editor instead of the built-in one.
  *
  * @param state What to show; owned by the host.
  * @param callbacks Intents for the host.
@@ -378,7 +379,8 @@ public fun wpview(
                                             scope.launch { quick.rotate(item, RIGHT)?.let { gate.edit(id, it) } }
                                         },
                                         crop = { croppingId = id },
-                                        edit = { editingId = id },
+                                        // A host with its own editor opens it instead of the built-in one.
+                                        edit = { if (callbacks.onEditRequest != null) gate.editRequest(id) else editingId = id },
                                         info = { gate.info(id) },
                                         share = { gate.share(id) },
                                         delete = { gate.delete(id) },
