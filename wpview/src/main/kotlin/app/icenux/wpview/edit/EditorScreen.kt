@@ -16,10 +16,15 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -31,10 +36,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -66,6 +73,7 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -77,7 +85,9 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -106,6 +116,22 @@ internal const val EDITOR_IMAGE_TAG = "wpview-editor-image"
 internal val ShowsOriginal = SemanticsPropertyKey<Boolean>("ShowsOriginal")
 private var SemanticsPropertyReceiver.showsOriginal by ShowsOriginal
 
+/**
+ * The tools stand beside the photo from this size on, when the editor is also clearly wider than
+ * tall; in any other shape the photo is larger with the tools below it.
+ */
+private val WideMinWidth = 840.dp
+private val WideMinHeight = 480.dp
+private const val WIDE_MIN_RATIO = 1.3f
+private val SidePanelWidth = 400.dp
+
+/** Filter thumbnails: one row under the photo, or three to a row of the side panel. */
+private val ThumbnailSize = 72.dp
+private val WideThumbnailSize = 116.dp
+
+/** How far from the photo a stroke may start; a touch farther away (a thumb holding a tablet) draws nothing. */
+private val DrawReach = 24.dp
+
 private val SessionSaver = Saver<EditorSession, SavedEditor>(save = { it.save() }, restore = { EditorSession(it) })
 
 /** The photo being edited: its source (kept for saving) and the preview the edits are shown on. */
@@ -116,7 +142,8 @@ private class Loaded(val source: EditSource, val preview: Bitmap)
  * edits are shown on a preview of at most 2048 px; Save renders them in full resolution through
  * [render] and hands exactly one [EditPatch.Editor] to [onSave] (F-70, S-44), then closes. Close,
  * system back and Esc ask "Discard the changes?" when there are unsaved edits (F-69, S-46). The
- * unfinished edit survives a configuration change (Review Focus 3).
+ * unfinished edit survives a configuration change (Review Focus 3). In a wide window the tools are
+ * in a panel beside the photo, otherwise below it.
  *
  * @param itemKey The edited item; a new key is a new editing session.
  * @param loadSource Gets the photo as the viewer shows it.
@@ -187,7 +214,7 @@ internal fun EditorScreen(
             // Not attached yet.
         }
     }
-    Box(
+    BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .background(EditorColors.Background)
@@ -212,6 +239,7 @@ internal fun EditorScreen(
             // Touches never reach the viewer below.
             .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } },
     ) {
+        val wide = maxWidth >= WideMinWidth && maxHeight >= WideMinHeight && maxWidth >= maxHeight * WIDE_MIN_RATIO
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
@@ -236,33 +264,39 @@ internal fun EditorScreen(
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
-            Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                val current = loaded
-                when {
-                    current != null -> EditedPreview(session, current.preview, saving)
-                    loadFailed -> BasicText(t[Text.EditorLoadFailed], style = TextStyle(color = EditorColors.Muted, fontSize = 15.sp))
+            // The photo keeps its place in the composition in both layouts, so a resized window
+            // neither recomputes its preview nor ends a gesture on it.
+            Row(Modifier.weight(1f).fillMaxWidth()) {
+                Box(Modifier.weight(1f).fillMaxHeight().padding(16.dp), contentAlignment = Alignment.Center) {
+                    val current = loaded
+                    when {
+                        current != null -> EditedPreview(session, current.preview, saving)
+                        loadFailed -> BasicText(t[Text.EditorLoadFailed], style = TextStyle(color = EditorColors.Muted, fontSize = 15.sp))
+                    }
+                    if (saving) {
+                        BasicText(
+                            t[Text.EditorSaving],
+                            style = TextStyle(color = EditorColors.Content, fontSize = 15.sp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(EditorColors.Raised)
+                                .padding(horizontal = 24.dp, vertical = 16.dp),
+                        )
+                    }
                 }
-                if (saving) {
-                    BasicText(
-                        t[Text.EditorSaving],
-                        style = TextStyle(color = EditorColors.Content, fontSize = 15.sp),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(EditorColors.Raised)
-                            .padding(horizontal = 24.dp, vertical = 16.dp),
-                    )
+                if (wide) {
+                    Column(Modifier.width(SidePanelWidth).fillMaxHeight().background(EditorColors.Raised)) {
+                        Tabs(session)
+                        val scroll = key(session.tab) { rememberScrollState() }
+                        Column(Modifier.weight(1f).verticalScroll(scroll).padding(top = 8.dp)) {
+                            loaded?.let { ToolPanel(session, it.preview, saving, wrap = true) }
+                        }
+                    }
                 }
             }
-            loaded?.let { current ->
-                when (session.tab) {
-                    EditorTab.Crop -> CropPanel(session, saving)
-                    EditorTab.Filters -> FiltersPanel(session, current.preview, saving)
-                    EditorTab.Adjust -> AdjustPanel(session, saving)
-                    EditorTab.Draw -> DrawPanel(session)
-                }
-            }
-            Row(Modifier.fillMaxWidth().background(EditorColors.Raised).padding(vertical = 4.dp)) {
-                for (tab in EditorTab.entries) TabItem(tab, session, Modifier.weight(1f))
+            if (!wide) {
+                loaded?.let { ToolPanel(session, it.preview, saving, wrap = false) }
+                Tabs(session)
             }
         }
         if (confirmClose) {
@@ -336,8 +370,12 @@ private fun EditedPreview(session: EditorSession, preview: Bitmap, saving: Boole
     val gestures = when {
         cropping -> Modifier.cropGestures(imageSize, edit.crop, session::cropRatio, session::dragCrop, session::dragFinished)
         drawing -> Modifier.pointerInput(imageSize, crop) {
-            // A whole touch is one stroke: it starts with the finger down and ends with it up.
-            awaitEachGesture {
+            // A whole touch is one stroke: it starts with the finger down and ends with it up. Fingers
+            // resting away from the photo do not matter, so this does not wait until all are up.
+            awaitPointerEventScope {
+                fun startsStroke(touch: Offset): Boolean =
+                    crop.within(cropViewRect(imageSize, crop, size)).inflate(DrawReach.toPx()).contains(touch)
+
                 fun pointAt(touch: Offset): StrokePoint {
                     val full = cropViewRect(imageSize, crop, size)
                     // Nothing is drawn outside the crop; the stroke keeps to its edge.
@@ -346,16 +384,18 @@ private fun EditedPreview(session: EditorSession, preview: Bitmap, saving: Boole
                         ((touch.y - full.top) / full.height).coerceIn(crop.top, crop.bottom),
                     )
                 }
-                val down = awaitFirstDown()
-                session.draw(pointAt(down.position), true)
-                down.consume()
                 while (true) {
-                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                    if (!change.pressed) break
-                    session.draw(pointAt(change.position), false)
-                    change.consume()
+                    val down = awaitPointerEvent().changes.firstOrNull { it.changedToDown() && startsStroke(it.position) } ?: continue
+                    session.draw(pointAt(down.position), true)
+                    down.consume()
+                    while (true) {
+                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
+                        session.draw(pointAt(change.position), false)
+                        change.consume()
+                    }
+                    session.dragFinished()
                 }
-                session.dragFinished()
             }
         }
         else -> Modifier.pointerInput(Unit) {
@@ -424,6 +464,67 @@ private fun EditedPreview(session: EditorSession, preview: Bitmap, saving: Boole
 }
 
 @Composable
+private fun Tabs(session: EditorSession) {
+    Row(Modifier.fillMaxWidth().background(EditorColors.Raised).padding(vertical = 4.dp)) {
+        for (tab in EditorTab.entries) TabItem(tab, session, Modifier.weight(1f))
+    }
+}
+
+/**
+ * The tools of the chosen tab, laid out in the caller's column. With [wrap] (the side panel) rows
+ * break into more lines, so nothing is cut or hidden there, not even with a large font.
+ */
+@Composable
+private fun ToolPanel(session: EditorSession, preview: Bitmap, saving: Boolean, wrap: Boolean) {
+    when (session.tab) {
+        EditorTab.Crop -> CropPanel(session, saving, wrap)
+        EditorTab.Filters -> FiltersPanel(session, preview, saving, wrap)
+        EditorTab.Adjust -> AdjustPanel(session, saving, wrap)
+        EditorTab.Draw -> DrawPanel(session, wrap)
+    }
+}
+
+/** A row of tools that ends with one pushed to its right edge; with [wrap] what does not fit goes to the next line. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ToolRow(wrap: Boolean, spacing: Dp, verticalAlignment: Alignment.Vertical, content: @Composable RowScope.() -> Unit) {
+    val modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)
+    val arrangement = Arrangement.spacedBy(spacing)
+    if (wrap) {
+        FlowRow(
+            modifier = modifier,
+            horizontalArrangement = arrangement,
+            verticalArrangement = arrangement,
+            itemVerticalAlignment = verticalAlignment,
+        ) { content() }
+    } else {
+        Row(modifier, horizontalArrangement = arrangement, verticalAlignment = verticalAlignment, content = content)
+    }
+}
+
+/**
+ * Options to pick from: one row scrolled sideways under the photo, or with [wrap] as many rows as
+ * needed, so the side panel shows all of them at once.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Choices(wrap: Boolean, spacing: Dp, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val arrangement = Arrangement.spacedBy(spacing)
+    if (wrap) {
+        FlowRow(
+            modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            horizontalArrangement = arrangement,
+            verticalArrangement = arrangement,
+        ) { content() }
+    } else {
+        Row(
+            modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            horizontalArrangement = arrangement,
+        ) { content() }
+    }
+}
+
+@Composable
 private fun TabItem(tab: EditorTab, session: EditorSession, modifier: Modifier) {
     val t = texts
     val selected = session.tab == tab
@@ -478,7 +579,7 @@ private fun CropAspect.text(): Text = when (this) {
 
 /** Filters (F-64): thumbnails and the strength, which does nothing on Original. */
 @Composable
-private fun FiltersPanel(session: EditorSession, preview: Bitmap, saving: Boolean) {
+private fun FiltersPanel(session: EditorSession, preview: Bitmap, saving: Boolean, wrap: Boolean) {
     val t = texts
     val edit = session.edit
     val thumbnail = remember(preview) { preview.asImageBitmap() }
@@ -491,22 +592,31 @@ private fun FiltersPanel(session: EditorSession, preview: Bitmap, saving: Boolea
             onFinished = session::dragFinished,
             enabled = edit.filter != FilterName.Original && !saving,
         )
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            for (filter in FilterName.entries) FilterThumbnail(filter, thumbnail, edit.filter == filter, !saving) { session.setFilter(filter) }
+        Choices(wrap, spacing = 8.dp) {
+            for (filter in FilterName.entries) {
+                FilterThumbnail(filter, thumbnail, edit.filter == filter, !saving, beside = wrap) { session.setFilter(filter) }
+            }
         }
     }
 }
 
+/** @param beside Whether it is in the side panel: larger and with room for a name on two lines. */
 @Composable
-private fun FilterThumbnail(filter: FilterName, image: ImageBitmap, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun FilterThumbnail(
+    filter: FilterName,
+    image: ImageBitmap,
+    selected: Boolean,
+    enabled: Boolean,
+    beside: Boolean,
+    onClick: () -> Unit,
+) {
     val matrix = remember(filter) { ColorMath.filter(filter) }
     val shape = RoundedCornerShape(8.dp)
+    val size = if (beside) WideThumbnailSize else ThumbnailSize
+    val around = if (beside) EditorColors.Raised else EditorColors.Background
     Column(
         modifier = Modifier
-            .width(72.dp)
+            .width(size)
             .clip(shape)
             .clickable(enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .semantics(mergeDescendants = true) { this.selected = selected },
@@ -516,17 +626,25 @@ private fun FilterThumbnail(filter: FilterName, image: ImageBitmap, selected: Bo
         Image(
             bitmap = image,
             contentDescription = null,
-            modifier = Modifier.size(72.dp).clip(shape).border(2.dp, if (selected) Accent else EditorColors.Background, shape),
+            modifier = Modifier.size(size).clip(shape).border(2.dp, if (selected) Accent else around, shape),
             contentScale = ContentScale.Crop,
             colorFilter = ColorFilter.colorMatrix(ColorMatrix(matrix)),
         )
-        BasicText(texts[filter.text()], style = TextStyle(color = if (selected) EditorColors.Content else EditorColors.Muted, fontSize = 12.sp), maxLines = 1)
+        BasicText(
+            texts[filter.text()],
+            style = TextStyle(
+                color = if (selected) EditorColors.Content else EditorColors.Muted,
+                fontSize = 12.sp,
+                textAlign = if (beside) TextAlign.Center else TextAlign.Unspecified,
+            ),
+            maxLines = if (beside) 2 else 1,
+        )
     }
 }
 
 /** Adjustments (F-65): one slider for the chosen pill. */
 @Composable
-private fun AdjustPanel(session: EditorSession, saving: Boolean) {
+private fun AdjustPanel(session: EditorSession, saving: Boolean, wrap: Boolean) {
     val t = texts
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
         ValueSlider(
@@ -537,10 +655,7 @@ private fun AdjustPanel(session: EditorSession, saving: Boolean) {
             onFinished = session::dragFinished,
             enabled = !saving,
         )
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
+        Choices(wrap, spacing = 6.dp) {
             for (adjustment in AdjustName.entries) {
                 Pill(t[adjustment.text()], session.adjustment == adjustment, { session.selectAdjustment(adjustment) })
             }
@@ -550,7 +665,7 @@ private fun AdjustPanel(session: EditorSession, saving: Boolean) {
 
 /** Drawing (F-66): six colors, three thicknesses and the eraser. */
 @Composable
-private fun DrawPanel(session: EditorSession) {
+private fun DrawPanel(session: EditorSession, wrap: Boolean) {
     val t = texts
     val brush = session.brush
     Row(
@@ -582,11 +697,7 @@ private fun DrawPanel(session: EditorSession) {
             }
         }
     }
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    ToolRow(wrap, spacing = 6.dp, verticalAlignment = Alignment.CenterVertically) {
         val widths = listOf(Text.EditorBrushThin, Text.EditorBrushMedium, Text.EditorBrushThick)
         Brush.WIDTHS.forEachIndexed { index, width ->
             Pill(t[widths[index]], !brush.erasing && brush.width == width, { session.selectBrushWidth(width) })
@@ -610,7 +721,7 @@ private fun DrawPanel(session: EditorSession) {
 
 /** Crop (F-61 to F-63): straighten, aspect ratios, rotate, mirror and reset all. */
 @Composable
-private fun CropPanel(session: EditorSession, saving: Boolean) {
+private fun CropPanel(session: EditorSession, saving: Boolean, wrap: Boolean) {
     val t = texts
     ValueSlider(
         label = t[Text.EditorStraighten],
@@ -620,18 +731,12 @@ private fun CropPanel(session: EditorSession, saving: Boolean) {
         onFinished = session::dragFinished,
         enabled = !saving,
     )
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    Choices(wrap, spacing = 6.dp, modifier = Modifier.padding(bottom = 4.dp)) {
         for (aspect in CropAspect.entries) {
             Pill(t[aspect.text()], session.aspect == aspect, { session.selectAspect(aspect) }, enabled = !saving)
         }
     }
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    ToolRow(wrap, spacing = 8.dp, verticalAlignment = Alignment.Top) {
         TextButton(t[Text.EditorRotate], session::rotate, icon = Lucide.RotateCw, enabled = !saving)
         TextButton(t[Text.EditorMirror], session::mirror, icon = Lucide.FlipHorizontal2, enabled = !saving)
         Spacer(Modifier.weight(1f))

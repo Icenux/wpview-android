@@ -1,12 +1,14 @@
 package app.icenux.wpview.edit
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.onNodeWithTag
@@ -86,6 +88,71 @@ class EditorScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = TABLET)
+    fun editorWideFilters() {
+        openEditor()
+        click("Warm")
+        capture("editor-wide-filters")
+    }
+
+    @Test
+    @Config(qualifiers = TABLET)
+    fun editorWideCrop() {
+        openEditor()
+        click("Crop")
+        click("1:1")
+        capture("editor-wide-crop")
+    }
+
+    @Test
+    @Config(qualifiers = TABLET)
+    fun editorWideAdjust() {
+        openEditor()
+        click("Adjust")
+        click("Contrast")
+        capture("editor-wide-adjust")
+    }
+
+    @Test
+    @Config(qualifiers = "cs-$TABLET")
+    fun editorWideDrawCzech() {
+        openEditorCzech(fontScale = 1f)
+        click("Kreslení")
+        capture("editor-wide-draw-cs")
+    }
+
+    @Test
+    @Config(qualifiers = "cs-$TABLET")
+    fun editorWideCzechFont150() = captureWideCzech(fontScale = 1.5f, suffix = "font150")
+
+    @Test
+    @Config(qualifiers = "cs-$TABLET")
+    fun editorWideCzechFont200() = captureWideCzech(fontScale = 2f, suffix = "font200")
+
+    private fun openEditorCzech(fontScale: Float) {
+        val host = ViewerHost(testItems(2), capabilities = Capabilities(edit = true), fontScale = fontScale)
+        val images = TestImages(rule.activity, quadrants = true)
+        rule.setContent { host.Content(images.loader) }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Upravit").performClick()
+        rule.waitUntil(10_000) { exists(EDITOR_IMAGE_TAG) }
+    }
+
+    /** The side panel with a large font: Filters, Draw, Crop and Adjust with the longest value. */
+    private fun captureWideCzech(fontScale: Float, suffix: String) {
+        openEditorCzech(fontScale)
+        capture("editor-wide-filters-cs-$suffix")
+        click("Kreslení")
+        capture("editor-wide-draw-cs-$suffix")
+        click("Ořez")
+        capture("editor-wide-crop-cs-$suffix")
+        click("Úpravy")
+        rule.onNodeWithContentDescription("Jas").performSemanticsAction(SemanticsActions.SetProgress) { it(-100f) }
+        rule.waitForIdle()
+        capture("editor-wide-adjust-cs-$suffix")
+    }
+
+    @Test
     @Config(qualifiers = "+cs")
     fun editorDiscardQuestionCzech() {
         val host = ViewerHost(testItems(2), capabilities = Capabilities(edit = true))
@@ -110,5 +177,10 @@ class EditorScreenshotTest {
         rule.waitUntil(10_000) { exists(QUICK_CROP_IMAGE_TAG) }
         rule.waitForIdle()
         capture("quick-crop")
+    }
+
+    private companion object {
+        /** A tablet held sideways: the tools stand beside the photo. */
+        const val TABLET = "w1280dp-h800dp-land-mdpi"
     }
 }

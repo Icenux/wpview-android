@@ -101,6 +101,22 @@ class GateTest {
     }
 
     @Test
+    fun `S-30 a host's own editor needs the edit capability and onEditRequest, not onEdit`() {
+        val own = wpviewCallbacks(onIndexChange = {}, onEditRequest = { events += "editRequest:$it" })
+        val gate = Gate(Capabilities(rotate = true, crop = true, edit = true), own)
+        assertTrue(gate.isEnabled(Action.Edit))
+        assertFalse(gate.isEnabled(Action.RotateRight))
+        assertFalse(gate.isEnabled(Action.Crop))
+        gate.editRequest("a")
+        assertEquals(listOf("editRequest:a"), events)
+        val off = Gate(Capabilities(), own)
+        assertFalse(off.isEnabled(Action.Edit))
+        off.editRequest("a")
+        Gate(all, callbacks()).editRequest("a")
+        assertEquals(1, events.size)
+    }
+
+    @Test
     fun `S-30 emits forward only when enabled`() {
         val on = Gate(all, callbacks())
         on.rate("a", 4)

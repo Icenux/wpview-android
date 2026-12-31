@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import app.icenux.wpview.wpview
 import app.icenux.wpview.contract.Capabilities
 import app.icenux.wpview.contract.Direction
@@ -43,6 +45,8 @@ internal val AllActions = Capabilities(
  *   changes are recorded in [settingsChanges].
  * @param settingsOpenControlled Whether `settingsOpen` goes with `onSettingsOpenChange` (applied like
  *   a host); without it `settingsOpen` is only the starting value.
+ * @param withEditRequest Whether the host has its own editor (`onEditRequest`), also without [withHandlers].
+ * @param fontScale The user's font size, 1 = normal.
  */
 internal class ViewerHost(
     items: List<ViewerItem>,
@@ -64,6 +68,8 @@ internal class ViewerHost(
     private val settingsOpenControlled: Boolean = false,
     settingsOpen: Boolean? = null,
     private val withPictureInPicture: Boolean = false,
+    private val withEditRequest: Boolean = false,
+    private val fontScale: Float = 1f,
     private val mediaSourceFactory: MediaSource.Factory? = null,
     /** Players the viewer gets instead of Media3. */
     val players: FakePlayers = FakePlayers(),
@@ -92,7 +98,10 @@ internal class ViewerHost(
 
     @Composable
     fun Content(imageLoader: ImageLoader) {
-        CompositionLocalProvider(LocalVideoPlayerFactory provides players) { Viewer(imageLoader) }
+        CompositionLocalProvider(
+            LocalVideoPlayerFactory provides players,
+            LocalDensity provides Density(LocalDensity.current.density, fontScale),
+        ) { Viewer(imageLoader) }
     }
 
     @Composable
@@ -133,6 +142,7 @@ internal class ViewerHost(
                 onShowFacesChange = if (facesControlled) ({ events += "faces:$it"; showFaces = it }) else null,
                 onVideoFrame = if (handlers) ({ id, image, at -> events += "frame:$id:$at:${image.mimeType}"; frames += image.file }) else null,
                 onPictureInPictureRequest = if (withPictureInPicture) ({ events += "pip:$it" }) else null,
+                onEditRequest = if (withEditRequest) ({ events += "editRequest:$it" }) else null,
                 onSettingsChange = if (settingsControlled) ({ settingsChanges += it; settings = it }) else null,
                 onSettingsOpenChange = if (settingsOpenControlled) ({ events += "settingsOpen:$it"; settingsOpen = it }) else null,
             ),

@@ -2,10 +2,17 @@ package app.icenux.wpview.edit
 
 import android.graphics.BitmapFactory
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -20,8 +27,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import app.icenux.wpview.contract.AdjustName
 import app.icenux.wpview.contract.Capabilities
 import app.icenux.wpview.contract.EditPatch
@@ -328,6 +337,139 @@ class EditorTest {
         waitForEdits(host, 1)
         val patch = host.edits.single().second as EditPatch.Editor
         assertEquals(listOf(EditStep.Filter(FilterName.Warm, 100), EditStep.Rotate(90)), patch.steps)
+    }
+
+    @Test
+    fun `with onEditRequest the Edit button asks the host with the current item and opens no editor`() {
+        val host = ViewerHost(testItems(2), index = 1, capabilities = editing, withEditRequest = true)
+        show(host)
+        press("Edit")
+        assertEquals(listOf("editRequest:b"), host.events)
+        assertTrue(!exists(EDITOR_TAG))
+        // Quick rotate still comes through onEdit.
+        press("Rotate right")
+        waitForEdits(host, 1)
+        assertIs<EditPatch.Rotate>(host.edits.single().second)
+    }
+
+    @Test
+    fun `onEditRequest alone is enough for the Edit button`() {
+        val host = ViewerHost(testItems(1), capabilities = editing, withHandlers = false, withEditRequest = true)
+        show(host)
+        press("Edit")
+        assertEquals(listOf("editRequest:a"), host.events)
+        assertTrue(rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Rotate right")).fetchSemanticsNodes().isEmpty())
+    }
+
+    /** Whether the tools stand beside the photo; otherwise they have to be below it. */
+    private fun toolsBeside(): Boolean {
+        val photo = rule.onNodeWithTag(EDITOR_IMAGE_TAG).fetchSemanticsNode().boundsInRoot
+        val tab = rule.onNodeWithText("Filters").fetchSemanticsNode().boundsInRoot
+        val beside = tab.left >= photo.right
+        assertTrue(beside || tab.top >= photo.bottom, "photo $photo, tab $tab")
+        return beside
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h1400dp-mdpi")
+    fun `the tools are beside the photo in a wide window of enough size and resizing keeps the unfinished edit`() {
+        val host = ViewerHost(testItems(1), capabilities = editing)
+        val images = TestImages(rule.activity, quadrants = true)
+        var size by mutableStateOf(DpSize(1280.dp, 800.dp))
+        rule.setContent { Box(Modifier.size(size)) { host.Content(images.loader) } }
+        rule.waitForIdle()
+        fun resize(width: Int, height: Int) {
+            size = DpSize(width.dp, height.dp)
+            rule.waitForIdle()
+        }
+        openEditor()
+        assertTrue(toolsBeside())
+        click("Warm")
+        click("Crop")
+        click("Rotate")
+
+        resize(800, 800)
+        assertTrue(!toolsBeside())
+        rule.onNodeWithText("Straighten").assertExists()
+        rule.onNodeWithContentDescription("Undo").assertIsEnabled()
+        click("Mirror")
+        // Too low, too narrow, or not at least 1.3 times wider than tall.
+        for ((width, height) in listOf(1280 to 479, 839 to 480, 840 to 800, 840 to 647, 1024 to 1366)) {
+            resize(width, height)
+            assertTrue(!toolsBeside(), "$width x $height")
+        }
+        for ((width, height) in listOf(840 to 646, 1024 to 768, 1280 to 800, 840 to 480)) {
+            resize(width, height)
+            assertTrue(toolsBeside(), "$width x $height")
+        }
+        rule.onNodeWithText("Straighten").assertExists()
+
+        click("Save")
+        waitForEdits(host, 1)
+        val patch = host.edits.single().second as EditPatch.Editor
+        assertEquals(listOf(EditStep.Filter(FilterName.Warm, 100), EditStep.Rotate(90), EditStep.Flip()), patch.steps)
+    }
+
+    /** On Draw in a window with empty space on both sides of the photo; returns where the photo begins. */
+    private fun openDrawWithSpaceAround(): Float {
+        show(ViewerHost(testItems(1), capabilities = editing))
+        openEditor()
+        click("Draw")
+        val node = rule.onNodeWithTag(EDITOR_IMAGE_TAG).fetchSemanticsNode()
+        val left = fitRect(IntSize(400, 300), IntSize(node.size.width, node.size.height)).left
+        assertTrue(left > 60f, "space beside the photo: $left")
+        return left
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h600dp-land-mdpi")
+    fun `a stroke starts on the photo or at most 24 dp from it`() {
+        val left = openDrawWithSpaceAround()
+        fun strokeFrom(x: Float) {
+            rule.onNodeWithTag(EDITOR_IMAGE_TAG).performTouchInput { swipe(Offset(x, centerY), center, durationMillis = 200) }
+            rule.waitForIdle()
+        }
+        strokeFrom(left - 26f)
+        rule.onNodeWithContentDescription("Undo").assertIsNotEnabled()
+        strokeFrom(left - 22f)
+        rule.onNodeWithContentDescription("Undo").assertIsEnabled()
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h600dp-land-mdpi")
+    fun `a thumb resting beside the photo draws nothing and does not stop another finger from drawing`() {
+        openDrawWithSpaceAround()
+        val photo = rule.onNodeWithTag(EDITOR_IMAGE_TAG)
+        photo.performTouchInput { down(0, Offset(5f, centerY)) }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Undo").assertIsNotEnabled()
+        repeat(2) {
+            photo.performTouchInput {
+                down(1, center)
+                moveTo(1, center + Offset(50f, 20f * it))
+                up(1)
+            }
+            rule.waitForIdle()
+        }
+        photo.performTouchInput { up(0) }
+        rule.waitForIdle()
+        // Two strokes, two steps.
+        press("Undo")
+        rule.onNodeWithContentDescription("Undo").assertIsEnabled()
+        press("Undo")
+        rule.onNodeWithContentDescription("Undo").assertIsNotEnabled()
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
+    fun `the side panel shows every option without scrolling sideways`() {
+        val host = ViewerHost(testItems(1), capabilities = editing)
+        show(host)
+        openEditor()
+        for ((tab, last) in listOf("Filters" to "B&W", "Adjust" to "Sharpness", "Crop" to "Original")) {
+            click(tab)
+            rule.onNodeWithText(last).assertIsDisplayed()
+        }
     }
 
     @Test

@@ -40,7 +40,8 @@ internal fun isEnabled(action: Action, capabilities: Capabilities, callbacks: wp
     Action.Tags -> capabilities.tag && callbacks.onTagToggle != null
     Action.RotateLeft, Action.RotateRight -> capabilities.rotate && callbacks.onEdit != null
     Action.Crop -> capabilities.crop && callbacks.onEdit != null
-    Action.Edit -> capabilities.edit && callbacks.onEdit != null
+    // The built-in editor needs `onEdit` for its result; a host's own editor only `onEditRequest`.
+    Action.Edit -> capabilities.edit && (callbacks.onEdit != null || callbacks.onEditRequest != null)
     Action.Info -> capabilities.info && callbacks.onInfoOpen != null
     Action.Share -> capabilities.share && callbacks.onShare != null
     Action.Delete -> capabilities.delete && callbacks.onDelete != null
@@ -82,6 +83,11 @@ internal class Gate(private val capabilities: Capabilities, private val callback
             is EditPatch.Editor -> Action.Edit
         }
         if (isEnabled(action)) callbacks.onEdit?.invoke(id, patch)
+    }
+
+    /** Asks the host to open its own editor instead of the built-in one. */
+    fun editRequest(id: String) {
+        if (isEnabled(Action.Edit)) callbacks.onEditRequest?.invoke(id)
     }
 
     fun info(id: String) {

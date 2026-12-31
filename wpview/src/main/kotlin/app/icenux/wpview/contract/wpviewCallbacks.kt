@@ -27,6 +27,9 @@ import androidx.compose.ui.geometry.Offset
  * @property onPictureInPictureRequest The viewer asks the activity to enter picture-in-picture: `auto = false`
  *   after a tap on the button, `true` when the user leaves the app while a video plays with
  *   `Settings.autoPictureInPicture`. Without it the button is hidden.
+ * @property onEditRequest Edit tapped (needs capability `edit`), for a host with its own editor: when set,
+ *   it is called instead of opening the built-in editor and `onEdit` is not needed for the button.
+ *   `null` = the built-in editor. Quick rotate and quick crop still arrive in [onEdit].
  */
 public class wpviewCallbacks(
     public val onIndexChange: (Int) -> Unit,
@@ -48,4 +51,5 @@ public class wpviewCallbacks(
     public val onShowFacesChange: ((Boolean) -> Unit)? = null,
     public val onVideoFrame: ((id: String, image: EditedImage, positionMs: Long) -> Unit)? = null,
     public val onPictureInPictureRequest: ((auto: Boolean) -> Unit)? = null,
+    public val onEditRequest: ((id: String) -> Unit)? = null,
 )

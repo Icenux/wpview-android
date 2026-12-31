@@ -20,7 +20,9 @@ It emits intents (`onRate`, `onEdit`, `onDelete`, …) and the host app owns the
   share and delete (or restore in a trash view); face boxes; a file-preparation progress line.
 - Slideshow with transitions, a photobar of thumbnails, a settings panel, keyboard shortcuts.
 - A photo editor: crop with aspect ratios, straighten, rotate, mirror, filters, adjustments and
-  freehand drawing, with undo/redo; JPEG and animated GIF.
+  freehand drawing, with undo/redo; JPEG and animated GIF. In a window of at least
+  840 × 480 dp that is at least 1.3 times wider than tall, the tools are beside the photo, otherwise
+  below it. An app with its own editor can open that one instead.
 - English and Czech texts, every text replaceable; TalkBack labels and roles on every control.
 
 ## Installation
@@ -108,7 +110,8 @@ All public types are in `app.icenux.wpview` (the `wpview` composable) and
 
 ### `wpviewCallbacks`
 
-`onIndexChange` is required; every other callback is optional and hides its action when `null`.
+`onIndexChange` is required; every other callback is optional and hides its action when `null`
+(the Edit button needs the `edit` capability and either `onEdit` or `onEditRequest`).
 
 | Callback | When |
 | --- | --- |
@@ -117,6 +120,7 @@ All public types are in `app.icenux.wpview` (the `wpview` composable) and
 | `onClose()` | Close button, swipe down, back, or the last item disappeared. |
 | `onRate`, `onFavorite`, `onColorLabel`, `onTagToggle` | The user changed the item's state. |
 | `onEdit(id, patch)` | A quick rotate, a quick crop or the editor produced a new image. |
+| `onEditRequest(id)` | Edit tapped, for an app with its own editor: the built-in one does not open. `null` = the built-in editor. |
 | `onDelete`, `onRestore` | Delete (the host confirms) or restore in a trash view. |
 | `onInfoOpen`, `onShare` | Info tapped (or the photo swiped up) or Share tapped; the host shows its own UI. |
 | `onContextMenu(id, at)` | Long press or right click, with the position in screen px. |
